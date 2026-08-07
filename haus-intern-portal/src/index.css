@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --color-bg-page: #fff8f7;
+  --color-bg-card: #ffffff;
+  --color-bg-subtle: #fdf2f2;
+  --color-bg-sidebar: #3f2b2b;
+  --color-border: #e6bdbc;
+  --color-border-input: #e2dfde;
+
+  --color-text-primary: #281717;
+  --color-text-muted: #5f5e5e;
+  --color-text-faint: #9b9b9b;
+
+  --color-brand: #b1002c;
+  --color-brand-hover: #920022;
+
+  --color-success-bg: #eafaf1;
+  --color-success-text: #1e7e42;
+  --color-success-border: #4caf50;
+
+  --color-danger-bg: #fdecea;
+  --color-danger-text: #c0392b;
+  --color-danger-border: #f44336;
+
+  --color-warning-bg: #fff4e5;
+  --color-warning-text: #b26a00;
+}
+
+.dark {
+  --color-bg-page: #121212;
+  --color-bg-card: #1e1e1e;
+  --color-bg-subtle: #262626;
+  --color-bg-sidebar: #0a0a0a;
+  --color-border: #333333;
+  --color-border-input: #3a3a3a;
+
+  --color-text-primary: #f2f2f2;
+  --color-text-muted: #a3a3a3;
+  --color-text-faint: #737373;
+
+  --color-brand: #e0335c;
+  --color-brand-hover: #ef4d76;
+
+  --color-success-bg: #14261c;
+  --color-success-text: #4ade80;
+  --color-success-border: #22c55e;
+
+  --color-danger-bg: #2a1414;
+  --color-danger-text: #f87171;
+  --color-danger-border: #ef4444;
+
+  --color-warning-bg: #2a2110;
+  --color-warning-text: #fbbf24;
+  --color-warning-border: #f59e0b;
+}
+
+.material-symbols-outlined {
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
+}
+
+body {
+  margin: 0;
+}
+body {
+  font-family: var(--font-body);
+}
