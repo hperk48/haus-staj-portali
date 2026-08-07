@@ -24,7 +24,7 @@ function GirisEkrani() {
     setGirisYapiliyor(true);
 
     try {
-      const response = await axios.post("http://localhost:3000/api/login", {
+      const response = await axios.post(`${API_URL}/api/login`, {
         email,
         sifre,
       });
