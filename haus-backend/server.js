@@ -71,6 +71,7 @@ app.use((req, res, next) => {
   });
   next();
 });
+app.set("trust proxy", 1);
 app.use("/uploads", express.static("uploads"));
 
 let db;
@@ -3295,6 +3296,12 @@ app.post("/api/ik/kullanici-olustur", verifyToken, async (req, res) => {
     }
 
     await connection.commit();
+
+    await mailGonder(
+      email,
+      "HAUS Staj Portalı - Hesabınız Oluşturuldu",
+      `Merhaba ${adSoyad},\n\nHAUS Staj Portalı'nda sizin için bir ${rol} hesabı oluşturuldu.\n\nE-posta: ${email}\nŞifre: ${sifre}\n\nGiriş yaptıktan sonra şifrenizi değiştirmenizi öneririz.\n\nHAUS Centrifuge Technologies`,
+    );
 
     res.status(201).json({
       message: `${rol} hesabı başarıyla oluşturuldu.`,
