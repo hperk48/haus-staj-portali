@@ -13,6 +13,7 @@
   "type": "commonjs",
   "dependencies": {
     "@getbrevo/brevo": "^6.0.2",
+    "@sparticuz/chromium": "^123.0.1",
     "axios": "^1.18.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
@@ -25,7 +26,7 @@
     "mysql2": "^3.23.1",
     "node-cron": "^4.6.0",
     "pdfkit": "^0.19.1",
-    "puppeteer": "^25.5.0",
+    "puppeteer-core": "^25.5.0",
     "socket.io": "^4.8.3",
     "winston": "^3.19.0",
     "xlsx": "^0.18.5"
