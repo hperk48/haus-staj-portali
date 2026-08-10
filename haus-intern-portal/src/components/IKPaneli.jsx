@@ -135,7 +135,7 @@ function IKPaneli() {
     setSilinenKullaniciId(kullaniciId);
     try {
       const response = await fetch(
-        `http://localhost:3000/api/ik/kullanici/${kullaniciId}`,
+        `${API_URL}/api/ik/kullanici/${kullaniciId}`,
         {
           method: "DELETE",
           headers: yetkiHeader(),
@@ -980,7 +980,7 @@ function IKPaneli() {
               {!yukleniyor && !hata && filtreliBasvurular.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {filtreliBasvurular.map((b) => {
-                    const cvUrl = `http://localhost:3000/${b.CVPath.replace(/\\/g, "/")}`;
+                    const cvUrl = `${API_URL}/${b.CVPath.replace(/\\/g, "/")}`;
                     const tarih = new Date(b.KayitTarihi).toLocaleDateString(
                       "tr-TR",
                     );
