@@ -11,6 +11,7 @@ if (GMAIL_USER && GMAIL_APP_PASSWORD) {
       user: GMAIL_USER,
       pass: GMAIL_APP_PASSWORD,
     },
+    family: 4,
   });
 }
 
@@ -21,11 +22,15 @@ async function mailGonder(
   ekler = [],
   htmlIcerik = null,
 ) {
+  // Gmail bilgileri tanımlı değilse simülasyon modunda çalış
   if (!transporter) {
     console.log("📧 [MAIL SİMÜLASYON] Gmail hesabı henüz bağlı değil.");
     console.log(`   Alıcı: ${aliciEmail}`);
     console.log(`   Konu: ${konu}`);
     console.log(`   İçerik: ${icerik}`);
+    if (ekler.length > 0) {
+      console.log(`   Ekler: ${ekler.map((e) => e.filename).join(", ")}`);
+    }
     return { simulated: true, success: true };
   }
 
