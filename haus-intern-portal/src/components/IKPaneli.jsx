@@ -1168,15 +1168,31 @@ function IKPaneli() {
                                 </p>
                               </div>
                             </div>
-                            {s.Durum === "Aktif" ? (
-                              <span className="text-[10px] font-semibold text-[#1e7e42] bg-[#eafaf1] px-2 py-0.5 rounded-full">
-                                Aktif
-                              </span>
-                            ) : (
-                              <span className="text-[10px] font-semibold text-[#5f5e5e] bg-[#f5f5f5] px-2 py-0.5 rounded-full">
-                                Pasif
-                              </span>
-                            )}
+                            <div className="flex items-center gap-2">
+                              {s.Durum === "Aktif" ? (
+                                <span className="text-[10px] font-semibold text-[#1e7e42] bg-[#eafaf1] px-2 py-0.5 rounded-full">
+                                  Aktif
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-semibold text-[#5f5e5e] bg-[#f5f5f5] px-2 py-0.5 rounded-full">
+                                  Pasif
+                                </span>
+                              )}
+                              <button
+                                onClick={() =>
+                                  handleKullaniciSil(s.KullaniciID, s.AdSoyad)
+                                }
+                                disabled={silinenKullaniciId === s.KullaniciID}
+                                title="Hesabı Sil"
+                                className="text-[#9b9b9b] hover:text-[#c0392b] transition-colors disabled:opacity-50"
+                              >
+                                <span className="material-symbols-outlined text-[16px]">
+                                  {silinenKullaniciId === s.KullaniciID
+                                    ? "hourglass_empty"
+                                    : "delete"}
+                                </span>
+                              </button>
+                            </div>
                           </div>
 
                           <div className="text-xs">
