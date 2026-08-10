@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Editor } from "@tinymce/tinymce-react";
 import { useAuth } from "../context/AuthContext";
+import { API_URL } from "../config";
 
 function SablonTasarimi() {
   const navigate = useNavigate();
@@ -15,12 +16,9 @@ function SablonTasarimi() {
   const tasarimiGetir = async () => {
     setYukleniyor(true);
     try {
-      const response = await fetch(
-        "http://localhost:3000/api/stajyer/sablon-tasarimi",
-        {
-          headers: yetkiHeader(),
-        },
-      );
+      const response = await fetch(API_URL + "/api/stajyer/sablon-tasarimi", {
+        headers: yetkiHeader(),
+      });
       const data = await response.json();
       setTasarim(
         data.tasarimHtml ||
@@ -52,17 +50,14 @@ function SablonTasarimi() {
     setKaydediliyor(true);
     setMesaj(null);
     try {
-      const response = await fetch(
-        "http://localhost:3000/api/stajyer/sablon-tasarimi",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...yetkiHeader(),
-          },
-          body: JSON.stringify({ tasarimHtml: tasarim }),
+      const response = await fetch(API_URL + "/api/stajyer/sablon-tasarimi", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...yetkiHeader(),
         },
-      );
+        body: JSON.stringify({ tasarimHtml: tasarim }),
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Kaydedilemedi.");
       setMesaj({ tip: "basari", metin: data.message });
@@ -79,7 +74,7 @@ function SablonTasarimi() {
     try {
       const stajyerId = localStorage.getItem("stajyerId");
       const response = await fetch(
-        `http://localhost:3000/api/staj-defteri/${stajyerId}/export-ozel-tasarim`,
+        `${API_URL}/api/staj-defteri/${stajyerId}/export-ozel-tasarim`,
         { headers: yetkiHeader() },
       );
 
