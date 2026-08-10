@@ -79,12 +79,18 @@ let db;
 async function connectDB(deneme = 1) {
   const maksimumDeneme = 10;
   try {
-    db = await mysql.createConnection({
+    db = mysql.createPool({
       host: process.env.DB_HOST,
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
+      waitForConnections: true,
+      connectionLimit: 10,
+      queueLimit: 0,
     });
+
+    // Havuzun gerçekten çalıştığını doğrulamak için bir test sorgusu
+    await db.query("SELECT 1");
     console.log("✅ HAUS MySQL Veritabanına Başarıyla Bağlanıldı!");
   } catch (err) {
     console.error(
