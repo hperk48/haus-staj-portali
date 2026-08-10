@@ -20,8 +20,9 @@ import {
 function IKPaneli() {
   const navigate = useNavigate();
   const { yetkiHeader, cikisYap } = useAuth();
-  const [aktifSekme, setAktifSekme] = useState("basvurular");
-
+  const [aktifSekme, setAktifSekme] = useState(
+    () => localStorage.getItem("ikAktifSekme") || "basvurular",
+  );
   // ----- Bekleyen Başvurular state'leri -----
   const [basvurular, setBasvurular] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(true);
@@ -353,6 +354,10 @@ function IKPaneli() {
     } else if (aktifSekme === "profil") {
       ikProfiliGetir();
     }
+  }, [aktifSekme]);
+
+  useEffect(() => {
+    localStorage.setItem("ikAktifSekme", aktifSekme);
   }, [aktifSekme]);
 
   const basvuruOnayla = async (stajyerId) => {
