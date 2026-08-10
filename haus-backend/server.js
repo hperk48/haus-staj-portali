@@ -3303,10 +3303,13 @@ app.post("/api/ik/kullanici-olustur", verifyToken, async (req, res) => {
 
     await connection.commit();
 
-    await mailGonder(
+    // Yeni hesap sahibine bilgilendirme e-postası gönder (arka planda, beklemeden)
+    mailGonder(
       email,
       "HAUS Staj Portalı - Hesabınız Oluşturuldu",
       `Merhaba ${adSoyad},\n\nHAUS Staj Portalı'nda sizin için bir ${rol} hesabı oluşturuldu.\n\nE-posta: ${email}\nŞifre: ${sifre}\n\nGiriş yaptıktan sonra şifrenizi değiştirmenizi öneririz.\n\nHAUS Centrifuge Technologies`,
+    ).catch((err) =>
+      console.error("E-posta gönderim hatası (arka plan):", err.message),
     );
 
     res.status(201).json({
