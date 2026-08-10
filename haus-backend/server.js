@@ -3410,6 +3410,61 @@ app.delete("/api/ik/kullanici/:kullaniciId", verifyToken, async (req, res) => {
       }
     }
 
+    if (rol === "Stajyer") {
+      const [stajyerRows] = await connection.execute(
+        "SELECT StajyerID FROM HAUS_Stajyerler WHERE KullaniciID = ?",
+        [kullaniciId],
+      );
+
+      if (stajyerRows.length > 0) {
+        const stajyerId = stajyerRows[0].StajyerID;
+
+        await connection.execute(
+          "DELETE FROM HAUS_DailyRaporlar WHERE StajyerID = ?",
+          [stajyerId],
+        );
+        await connection.execute(
+          "DELETE FROM HAUS_Gorevler WHERE StajyerID = ?",
+          [stajyerId],
+        );
+
+        const [gonderiRows] = await connection.execute(
+          "SELECT GonderiID FROM HAUS_CommunityGonderileri WHERE StajyerID = ?",
+          [stajyerId],
+        );
+        for (const gonderi of gonderiRows) {
+          await connection.execute(
+            "DELETE FROM HAUS_CommunityYorumlar WHERE GonderiID = ?",
+            [gonderi.GonderiID],
+          );
+        }
+        await connection.execute(
+          "DELETE FROM HAUS_CommunityGonderileri WHERE StajyerID = ?",
+          [stajyerId],
+        );
+        await connection.execute(
+          "DELETE FROM HAUS_CommunityYorumlar WHERE StajyerID = ?",
+          [stajyerId],
+        );
+        await connection.execute(
+          "DELETE FROM HAUS_Mesajlar WHERE GondericiKullaniciID = ? OR AliciKullaniciID = ?",
+          [kullaniciId, kullaniciId],
+        );
+        await connection.execute(
+          "DELETE FROM HAUS_SablonAyarlari WHERE StajyerID = ?",
+          [stajyerId],
+        );
+        await connection.execute(
+          "DELETE FROM HAUS_SablonTasarimlari WHERE StajyerID = ?",
+          [stajyerId],
+        );
+        await connection.execute(
+          "DELETE FROM HAUS_Stajyerler WHERE StajyerID = ?",
+          [stajyerId],
+        );
+      }
+    }
+
     await connection.execute(
       "DELETE FROM HAUS_Bildirimler WHERE KullaniciID = ?",
       [kullaniciId],
