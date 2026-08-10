@@ -1629,7 +1629,6 @@ app.post("/api/gunluk-rapor", async (req, res) => {
       } = stajyerRows[0];
       const bugununTarihi = new Date().toLocaleDateString("tr-TR");
 
-      // Az önce eklenen rapor kaydının ID'sini bulalım (bugünkü, bu stajyere ait rapor)
       const [sonRaporRows] = await db.execute(
         `SELECT RaporID FROM HAUS_DailyRaporlar WHERE StajyerID = ? AND Tarih = CURDATE()`,
         [stajyerId],
@@ -1637,19 +1636,33 @@ app.post("/api/gunluk-rapor", async (req, res) => {
       const raporId = sonRaporRows[0]?.RaporID;
 
       const onayToken = raporOnayTokenOlustur(raporId, MentorID);
-      const onayLinki = `http://localhost:3000/api/rapor-onayla-link/${onayToken}`;
-      const revizeLinki = `http://localhost:5173/`;
+      const onayLinki = `https://haus-staj-portali-production.up.railway.app/api/rapor-onayla-link/${onayToken}`;
+      const revizeLinki = `https://prolific-blessing-production-29ff.up.railway.app/`;
+
+      // Önizleme için HTML etiketlerini temizleyip kısaltıyoruz
+      const onizlemeKisalt = (metin, uzunluk = 220) => {
+        const duz = htmlKodlariniCoz((metin || "").replace(/<[^>]*>?/gm, " "))
+          .replace(/\s+/g, " ")
+          .trim();
+        return duz.length > uzunluk ? duz.slice(0, uzunluk) + "…" : duz;
+      };
+      const dunOnizleme = onizlemeKisalt(dunNeYapildi);
+      const bugunOnizleme = onizlemeKisalt(bugunNeYapiyor);
 
       const mailKonu = `${StajyerAdi} - Yeni Günlük Rapor (${bugununTarihi})`;
-      const mailIcerik = `Merhaba ${MentorAdi},\n\n${StajyerAdi} adlı stajyeriniz ${bugununTarihi} tarihli günlük raporunu gönderdi.\n\nOnaylamak için: ${onayLinki}\nRevizyon istemek için: ${revizeLinki}\n\nHAUS Centrifuge Technologies`;
+      const mailIcerik = `Merhaba ${MentorAdi},\n\n${StajyerAdi} adlı stajyeriniz ${bugununTarihi} tarihli günlük raporunu gönderdi.\n\nDün Ne Yaptı: ${dunOnizleme}\nBugün Ne Yapacak: ${bugunOnizleme}\n\nOnaylamak için: ${onayLinki}\nRevizyon istemek için: ${revizeLinki}\n\nHAUS Centrifuge Technologies`;
 
       const mailHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto;">
           <h2 style="color: #281717;">Yeni Günlük Rapor</h2>
           <p><b>${StajyerAdi}</b> adlı stajyeriniz <b>${bugununTarihi}</b> tarihli günlük raporunu gönderdi.</p>
+          <div style="background:#f7f5f4; border-radius:8px; padding:14px; margin:16px 0;">
+            <p style="margin:0 0 8px 0; font-size:13px;"><b>Dün Ne Yaptı:</b><br/>${dunOnizleme}</p>
+            <p style="margin:0; font-size:13px;"><b>Bugün Ne Yapacak:</b><br/>${bugunOnizleme}</p>
+          </div>
           <div style="margin: 24px 0; text-align: center;">
-            <a href="${onayLinki}" style="background:#1e7e42; color:#fff; padding:12px 24px; border-radius:6px; text-decoration:none; font-weight:bold; margin-right:10px;"> Onayla</a>
-            <a href="${revizeLinki}" style="background:#b1002c; color:#fff; padding:12px 24px; border-radius:6px; text-decoration:none; font-weight:bold;"> Revize Et</a>
+            <a href="${onayLinki}" style="background:#1e7e42; color:#fff; padding:12px 24px; border-radius:6px; text-decoration:none; font-weight:bold; margin-right:10px;">Onayla</a>
+            <a href="${revizeLinki}" style="background:#b1002c; color:#fff; padding:12px 24px; border-radius:6px; text-decoration:none; font-weight:bold;">Revize Et</a>
           </div>
           <p style="color:#5f5e5e; font-size:12px;">"Revize Et" butonu sizi sisteme yönlendirir; revizyon notu girmek için giriş yapmanız gerekir.</p>
           <p style="color:#5f5e5e; font-size:12px;">HAUS Centrifuge Technologies</p>
@@ -1669,7 +1682,6 @@ app.post("/api/gunluk-rapor", async (req, res) => {
         `${StajyerAdi} adlı stajyeriniz yeni bir günlük rapor gönderdi.`,
       );
     }
-
     res.status(200).json({
       message: "Günlük rapor kaydedildi.",
       mentorBildirimi: mailSonucu,
