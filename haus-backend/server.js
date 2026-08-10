@@ -17,6 +17,7 @@ const { Server } = require("socket.io");
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const puppeteer = require("puppeteer-core");
+const { execSync } = require("child_process");
 
 // Gerekli upload klasörlerini, yoksa otomatik oluştur
 const gerekliKlasorler = [
@@ -1030,9 +1031,18 @@ async function ozelTasarimPdfOlustur(tasarimHtml, stajyer, raporlar) {
     </html>
   `;
 
+  let chromiumYolu =
+    process.env.PUPPETEER_EXECUTABLE_PATH || "/usr/bin/chromium";
+  try {
+    chromiumYolu = execSync("which chromium").toString().trim();
+  } catch (bulunamadiHatasi) {
+    console.error(
+      "Chromium yolu 'which' ile bulunamadı, varsayılan kullanılıyor.",
+    );
+  }
+
   const browser = await puppeteer.launch({
-    executablePath:
-      process.env.PUPPETEER_EXECUTABLE_PATH || "/usr/bin/chromium",
+    executablePath: chromiumYolu,
     headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
   });
