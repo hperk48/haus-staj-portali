@@ -3356,6 +3356,79 @@ app.get("/api/ik/kullanicilar", verifyToken, async (req, res) => {
       .json({ error: "Kullanıcılar getirilirken bir hata oluştu." });
   }
 });
+app.delete("/api/ik/kullanici/:kullaniciId", verifyToken, async (req, res) => {
+  if (req.user.rol !== "IK") {
+    return res
+      .status(403)
+      .json({ error: "Bu işlem için İK yetkisi gereklidir." });
+  }
+
+  const { kullaniciId } = req.params;
+
+  if (Number(kullaniciId) === req.user.kullaniciId) {
+    return res.status(400).json({ error: "Kendi hesabınızı silemezsiniz." });
+  }
+
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [kullaniciRows] = await connection.execute(
+      "SELECT Rol FROM HAUS_Kullanicilar WHERE KullaniciID = ?",
+      [kullaniciId],
+    );
+
+    if (kullaniciRows.length === 0) {
+      await connection.rollback();
+      return res.status(404).json({ error: "Kullanıcı bulunamadı." });
+    }
+
+    const rol = kullaniciRows[0].Rol;
+
+    if (rol === "Mentor") {
+      const [mentorRows] = await connection.execute(
+        "SELECT MentorID FROM HAUS_Mentorler WHERE KullaniciID = ?",
+        [kullaniciId],
+      );
+
+      if (mentorRows.length > 0) {
+        const mentorId = mentorRows[0].MentorID;
+
+        await connection.execute(
+          "UPDATE HAUS_Stajyerler SET MentorID = NULL WHERE MentorID = ?",
+          [mentorId],
+        );
+        await connection.execute(
+          "DELETE FROM HAUS_Gorevler WHERE MentorID = ?",
+          [mentorId],
+        );
+        await connection.execute(
+          "DELETE FROM HAUS_Mentorler WHERE MentorID = ?",
+          [mentorId],
+        );
+      }
+    }
+
+    await connection.execute(
+      "DELETE FROM HAUS_Bildirimler WHERE KullaniciID = ?",
+      [kullaniciId],
+    );
+    await connection.execute(
+      "DELETE FROM HAUS_Kullanicilar WHERE KullaniciID = ?",
+      [kullaniciId],
+    );
+
+    await connection.commit();
+    res.status(200).json({ message: "Hesap başarıyla silindi." });
+  } catch (err) {
+    await connection.rollback();
+    console.error("Kullanıcı silme hatası:", err);
+    res.status(500).json({ error: "Hesap silinirken bir hata oluştu." });
+  } finally {
+    connection.release();
+  }
+});
 
 // ---------- Stajyer Paneli ----------
 
