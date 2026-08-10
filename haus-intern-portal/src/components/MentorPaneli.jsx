@@ -8,7 +8,9 @@ import { API_URL } from "../config";
 function MentorPaneli() {
   const navigate = useNavigate();
   const { mentorId, yetkiHeader, cikisYap } = useAuth();
-  const [aktifSekme, setAktifSekme] = useState("dashboard");
+  const [aktifSekme, setAktifSekme] = useState(
+    () => localStorage.getItem("mentorAktifSekme") || "dashboard",
+  );
 
   // ----- Rapor Onayları state'leri -----
   const [raporlar, setRaporlar] = useState([]);
@@ -223,6 +225,10 @@ function MentorPaneli() {
       istatistikleriGetir();
     }
   }, [mentorId, aktifSekme]);
+
+  useEffect(() => {
+    localStorage.setItem("mentorAktifSekme", aktifSekme);
+  }, [aktifSekme]);
 
   const handleCikisYap = () => {
     cikisYap();
