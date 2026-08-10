@@ -153,13 +153,9 @@ function AdayBasvuruFormu() {
       );
       gonderilecekVeri.append("cv", cvDosya);
 
-      await axios.post(
-        "http://localhost:3000/api/staj-basvuru",
-        gonderilecekVeri,
-        {
-          headers: { "Content-Type": "multipart/form-data" },
-        },
-      );
+      await axios.post(API_URL + "/api/staj-basvuru", gonderilecekVeri, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
 
       setMesaj({
         tip: "basari",

@@ -12,7 +12,7 @@ function BildirimZili() {
     setYukleniyor(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:3000/api/bildirimler", {
+      const response = await fetch(API_URL + "/api/bildirimler", {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) return;
@@ -49,7 +49,7 @@ function BildirimZili() {
   const handleTumunuOkunduYap = async () => {
     try {
       const token = localStorage.getItem("token");
-      await fetch("http://localhost:3000/api/bildirimler/tumunu-okundu-yap", {
+      await fetch(API_URL + "/api/bildirimler/tumunu-okundu-yap", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -62,13 +62,10 @@ function BildirimZili() {
   const handleBildirimeTikla = async (bildirimId) => {
     try {
       const token = localStorage.getItem("token");
-      await fetch(
-        `http://localhost:3000/api/bildirimler/${bildirimId}/okundu`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      await fetch(`${API_URL}/api/bildirimler/${bildirimId}/okundu`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
       await bildirimleriGetir();
     } catch (err) {
       console.error(err);

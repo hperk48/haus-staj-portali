@@ -27,12 +27,9 @@ function MesajlarSayfasi() {
   const kisileriGetir = async () => {
     setKisilerYukleniyor(true);
     try {
-      const response = await fetch(
-        "http://localhost:3000/api/stajyer/mesaj-kisiler",
-        {
-          headers: yetkiHeader(),
-        },
-      );
+      const response = await fetch(API_URL + "/api/stajyer/mesaj-kisiler", {
+        headers: yetkiHeader(),
+      });
       const data = await response.json();
       setKisiler(data);
     } catch (err) {
@@ -47,7 +44,7 @@ function MesajlarSayfasi() {
     setMesajlarYukleniyor(true);
     try {
       const response = await fetch(
-        `http://localhost:3000/api/stajyer/mesajlar/${kullaniciId}`,
+        `${API_URL}/api/stajyer/mesajlar/${kullaniciId}`,
         { headers: yetkiHeader() },
       );
       const data = await response.json();
@@ -105,20 +102,17 @@ function MesajlarSayfasi() {
 
     setGonderiliyor(true);
     try {
-      const response = await fetch(
-        "http://localhost:3000/api/stajyer/mesaj-gonder",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...yetkiHeader(),
-          },
-          body: JSON.stringify({
-            aliciKullaniciId: seciliKisi.KullaniciID,
-            mesaj: yeniMesaj,
-          }),
+      const response = await fetch(API_URL + "/api/stajyer/mesaj-gonder", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...yetkiHeader(),
         },
-      );
+        body: JSON.stringify({
+          aliciKullaniciId: seciliKisi.KullaniciID,
+          mesaj: yeniMesaj,
+        }),
+      });
       const data = await response.json();
       setMesajlar((prev) => [...prev, data]);
       setYeniMesaj("");
