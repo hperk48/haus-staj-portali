@@ -17,7 +17,7 @@ const { Server } = require("socket.io");
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const puppeteer = require("puppeteer-core");
-const chromium = require("@sparticuz/chromium");
+
 // Gerekli upload klasörlerini, yoksa otomatik oluştur
 const gerekliKlasorler = [
   "uploads/cv",
@@ -1031,9 +1031,10 @@ async function ozelTasarimPdfOlustur(tasarimHtml, stajyer, raporlar) {
   `;
 
   const browser = await puppeteer.launch({
-    args: chromium.args,
-    executablePath: await chromium.executablePath(),
-    headless: chromium.headless,
+    executablePath:
+      process.env.PUPPETEER_EXECUTABLE_PATH || "/usr/bin/chromium",
+    headless: true,
+    args: ["--no-sandbox", "--disable-setuid-sandbox"],
   });
   try {
     const page = await browser.newPage();
