@@ -3573,6 +3573,9 @@ app.get("/api/stajyer/profil", verifyToken, async (req, res) => {
       .json({ error: "Profil bilgileri getirilirken bir hata oluştu." });
   }
 });
+app.get("/api/test-kontrol", (req, res) => {
+  res.json({ calisiyor: true });
+});
 
 app.get("/api/stajyer/sablon-tasarimi", verifyToken, async (req, res) => {
   if (req.user.rol !== "Stajyer") {
