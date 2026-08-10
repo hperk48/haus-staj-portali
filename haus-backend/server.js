@@ -55,7 +55,6 @@ const {
   BorderStyle,
 } = require("docx");
 
-const { smsGonder } = require("./smsService");
 const { mailGonder } = require("./mailService");
 
 const app = express();
@@ -1293,9 +1292,6 @@ app.post("/api/basvuru-onayla", verifyToken, async (req, res) => {
 
     await connection.commit();
 
-    const smsMesaji = `HAUS Staj Portalı: Başvurunuz onaylandı! Giriş bilgileriniz - E-posta: ${stajyer.Email} Şifre: ${geciciSifre}`;
-    const smsSonucu = await smsGonder(stajyer.Telefon, smsMesaji);
-
     const mailKonu = "HAUS Staj Portalı - Başvurunuz Onaylandı";
     const mailIcerik = `Merhaba ${stajyer.AdSoyad},\n\nStaj başvurunuz onaylandı. Sisteme giriş yapabilmeniz için bilgileriniz aşağıdadır.\n\nE-posta: ${stajyer.Email}\nGiriş Kodu: ${geciciSifre}\n\nİlk girişinizde bu kodu değiştirmenizi öneririz.\n\nİyi çalışmalar,\nHAUS Centrifuge Technologies`;
     const mailSonucu = await mailGonder(stajyer.Email, mailKonu, mailIcerik);
@@ -1304,7 +1300,6 @@ app.post("/api/basvuru-onayla", verifyToken, async (req, res) => {
       message: "Başvuru onaylandı, stajyer hesabı oluşturuldu.",
       email: stajyer.Email,
       geciciSifre: geciciSifre,
-      sms: smsSonucu,
       mail: mailSonucu,
     });
   } catch (err) {
