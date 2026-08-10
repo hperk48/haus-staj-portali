@@ -850,13 +850,6 @@ function stajDefteriPdfOlustur(stajyer, raporlar) {
         htmlKodlariniCoz(m[2].replace(/<[^>]*>?/gm, "")).trim(),
       );
 
-      console.log(
-        "KOD BLOĞU SAYISI:",
-        kodBloklari.length,
-        "RAW HTML:",
-        rawHtml.slice(0, 300),
-      );
-
       // Kod bloklarını çıkarıp geri kalan düz metni al
       const kodsuzHtml = rawHtml.replace(
         /<(pre|code)[^>]*>[\s\S]*?<\/\1>/gi,
