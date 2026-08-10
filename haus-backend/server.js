@@ -17,6 +17,18 @@ const { Server } = require("socket.io");
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const puppeteer = require("puppeteer");
+// Gerekli upload klasörlerini, yoksa otomatik oluştur
+const gerekliKlasorler = [
+  "uploads/cv",
+  "uploads/gorevler",
+  "uploads/topluluk",
+  "uploads/profil-fotograflari",
+  "uploads/rapor-gorselleri",
+  "logs",
+];
+gerekliKlasorler.forEach((klasor) => {
+  fs.mkdirSync(klasor, { recursive: true });
+});
 
 const girisLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 dakika
