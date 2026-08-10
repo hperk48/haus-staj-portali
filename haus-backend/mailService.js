@@ -1,21 +1,11 @@
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 
-const GMAIL_USER = process.env.GMAIL_USER;
-const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD;
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
+const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
 
-let transporter = null;
-if (GMAIL_USER && GMAIL_APP_PASSWORD) {
-  transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: {
-      user: GMAIL_USER,
-      pass: GMAIL_APP_PASSWORD,
-    },
-    family: 4,
-  });
-}
+// Kendi alan adın olmadığı için Resend'in test göndereni kullanılıyor.
+// İleride bir alan adı alırsan, bunu "HAUS Staj Portalı <bildirim@senin-alan-adin.com>" ile değiştirebilirsin.
+const GONDEREN = "HAUS Staj Portalı <onboarding@resend.dev>";
 
 async function mailGonder(
   aliciEmail,
@@ -24,9 +14,9 @@ async function mailGonder(
   ekler = [],
   htmlIcerik = null,
 ) {
-  // Gmail bilgileri tanımlı değilse simülasyon modunda çalış
-  if (!transporter) {
-    console.log("📧 [MAIL SİMÜLASYON] Gmail hesabı henüz bağlı değil.");
+  // API anahtarı tanımlı değilse simülasyon modunda çalış
+  if (!resend) {
+    console.log("📧 [MAIL SİMÜLASYON] Resend API anahtarı henüz bağlı değil.");
     console.log(`   Alıcı: ${aliciEmail}`);
     console.log(`   Konu: ${konu}`);
     console.log(`   İçerik: ${icerik}`);
@@ -38,20 +28,38 @@ async function mailGonder(
 
   try {
     const mailAyarlari = {
-      from: `"HAUS Staj Portalı" <${GMAIL_USER}>`,
+      from: GONDEREN,
       to: aliciEmail,
       subject: konu,
       text: icerik,
-      attachments: ekler,
     };
 
     if (htmlIcerik) {
       mailAyarlari.html = htmlIcerik;
     }
 
-    const info = await transporter.sendMail(mailAyarlari);
-    console.log(`✅ E-posta gönderildi. Message ID: ${info.messageId}`);
-    return { simulated: false, success: true, messageId: info.messageId };
+    // Resend, ekleri {filename, content} bekliyor, bizim mevcut ek formatımız
+    // zaten bu şekilde olduğu için doğrudan aktarıyoruz.
+    if (ekler.length > 0) {
+      mailAyarlari.attachments = ekler.map((ek) => ({
+        filename: ek.filename,
+        content: ek.content,
+      }));
+    }
+
+    const { data, error } = await resend.emails.send(mailAyarlari);
+
+    if (error) {
+      console.error("E-posta gönderim hatası:", error.message || error);
+      return {
+        simulated: false,
+        success: false,
+        error: error.message || String(error),
+      };
+    }
+
+    console.log(`✅ E-posta gönderildi. Message ID: ${data.id}`);
+    return { simulated: false, success: true, messageId: data.id };
   } catch (err) {
     console.error("E-posta gönderim hatası:", err.message);
     return { simulated: false, success: false, error: err.message };
