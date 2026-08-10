@@ -1,15 +1,8 @@
-const SibApiV3Sdk = require("@getbrevo/brevo");
+const { BrevoClient } = require("@getbrevo/brevo");
 
 const BREVO_API_KEY = process.env.BREVO_API_KEY;
 
-let apiInstance = null;
-if (BREVO_API_KEY) {
-  apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
-  apiInstance.setApiKey(
-    SibApiV3Sdk.TransactionalEmailsApiApiKeys.apiKey,
-    BREVO_API_KEY,
-  );
-}
+const brevo = BREVO_API_KEY ? new BrevoClient({ apiKey: BREVO_API_KEY }) : null;
 
 // Brevo'da doğruladığın gönderen adresi — kendi gerçek Gmail adresin
 const GONDEREN_ADI = "HAUS Staj Portalı";
@@ -23,7 +16,7 @@ async function mailGonder(
   htmlIcerik = null,
 ) {
   // API anahtarı tanımlı değilse simülasyon modunda çalış
-  if (!apiInstance) {
+  if (!brevo) {
     console.log("📧 [MAIL SİMÜLASYON] Brevo API anahtarı henüz bağlı değil.");
     console.log(`   Alıcı: ${aliciEmail}`);
     console.log(`   Konu: ${konu}`);
@@ -35,18 +28,19 @@ async function mailGonder(
   }
 
   try {
-    const mail = new SibApiV3Sdk.SendSmtpEmail();
-    mail.sender = { name: GONDEREN_ADI, email: GONDEREN_EMAIL };
-    mail.to = [{ email: aliciEmail }];
-    mail.subject = konu;
-    mail.textContent = icerik;
+    const gonderiVerisi = {
+      subject: konu,
+      textContent: icerik,
+      sender: { name: GONDEREN_ADI, email: GONDEREN_EMAIL },
+      to: [{ email: aliciEmail }],
+    };
 
     if (htmlIcerik) {
-      mail.htmlContent = htmlIcerik;
+      gonderiVerisi.htmlContent = htmlIcerik;
     }
 
     if (ekler.length > 0) {
-      mail.attachment = ekler.map((ek) => ({
+      gonderiVerisi.attachment = ekler.map((ek) => ({
         name: ek.filename,
         content: Buffer.isBuffer(ek.content)
           ? ek.content.toString("base64")
@@ -54,11 +48,12 @@ async function mailGonder(
       }));
     }
 
-    const sonuc = await apiInstance.sendTransacEmail(mail);
-    console.log(`✅ E-posta gönderildi. Message ID: ${sonuc.body.messageId}`);
-    return { simulated: false, success: true, messageId: sonuc.body.messageId };
+    const sonuc =
+      await brevo.transactionalEmails.sendTransacEmail(gonderiVerisi);
+    console.log(`✅ E-posta gönderildi. Message ID: ${sonuc.messageId}`);
+    return { simulated: false, success: true, messageId: sonuc.messageId };
   } catch (err) {
-    const detay = err.response?.body?.message || err.message;
+    const detay = err.body?.message || err.message;
     console.error("E-posta gönderim hatası:", detay);
     return { simulated: false, success: false, error: detay };
   }
