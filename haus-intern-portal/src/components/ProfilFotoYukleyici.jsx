@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { API_URL } from "../config";
 
 function ProfilFotoYukleyici({
   fotoYolu,
@@ -29,14 +30,11 @@ function ProfilFotoYukleyici({
       const formData = new FormData();
       formData.append("fotograf", dosya);
 
-      const response = await fetch(
-        "http://localhost:3000/api/profil-fotografi-yukle",
-        {
-          method: "POST",
-          headers: yetkiHeader(),
-          body: formData,
-        },
-      );
+      const response = await fetch(API_URL + "/api/profil-fotografi-yukle", {
+        method: "POST",
+        headers: yetkiHeader(),
+        body: formData,
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Fotoğraf yüklenemedi.");
 
@@ -56,7 +54,7 @@ function ProfilFotoYukleyici({
       >
         {fotoYolu ? (
           <img
-            src={`http://localhost:3000/${fotoYolu}`}
+            src={`${API_URL}/${fotoYolu}`}
             alt="Profil Fotoğrafı"
             className="w-full h-full object-cover"
           />
