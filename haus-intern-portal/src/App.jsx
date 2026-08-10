@@ -12,7 +12,6 @@ import SifreDegistir from "./components/SifreDegistir";
 import { AuthProvider } from "./context/AuthContext";
 import MesajlarSayfasi from "./components/MesajlarSayfasi";
 import SablonTasarimi from "./components/SablonTasarimi";
-import MentorProfil from "./components/MentorProfil";
 
 function YakindaSayfasi({ baslik }) {
   return (
@@ -42,7 +41,6 @@ function App() {
         <Route path="/hesap-ayarlari" element={<SifreDegistir />} />
         <Route path="/mesajlar" element={<MesajlarSayfasi />} />
         <Route path="/sablon-tasarimi" element={<SablonTasarimi />} />
-        <Route path="/mentor-profil" element={<MentorProfil />} />
       </Routes>
     </AuthProvider>
   );
