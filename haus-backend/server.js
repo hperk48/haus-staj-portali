@@ -2787,7 +2787,7 @@ app.get("/api/ik/stajyerler", verifyToken, async (req, res) => {
 
   try {
     const [rows] = await db.execute(
-      `SELECT s.StajyerID, s.AdSoyad, s.Departman, s.Durum, s.MentorID,
+      `SELECT s.StajyerID, s.KullaniciID, s.AdSoyad, s.Departman, s.Durum, s.MentorID,
               m.AdSoyad AS MentorAdi
        FROM HAUS_Stajyerler s
        LEFT JOIN HAUS_Mentorler m ON s.MentorID = m.MentorID
