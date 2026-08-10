@@ -1,11 +1,19 @@
-const { Resend } = require("resend");
+const SibApiV3Sdk = require("@getbrevo/brevo");
 
-const RESEND_API_KEY = process.env.RESEND_API_KEY;
-const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
+const BREVO_API_KEY = process.env.BREVO_API_KEY;
 
-// Kendi alan adın olmadığı için Resend'in test göndereni kullanılıyor.
-// İleride bir alan adı alırsan, bunu "HAUS Staj Portalı <bildirim@senin-alan-adin.com>" ile değiştirebilirsin.
-const GONDEREN = "HAUS Staj Portalı <onboarding@resend.dev>";
+let apiInstance = null;
+if (BREVO_API_KEY) {
+  apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
+  apiInstance.setApiKey(
+    SibApiV3Sdk.TransactionalEmailsApiApiKeys.apiKey,
+    BREVO_API_KEY,
+  );
+}
+
+// Brevo'da doğruladığın gönderen adresi — kendi gerçek Gmail adresin
+const GONDEREN_ADI = "HAUS Staj Portalı";
+const GONDEREN_EMAIL = "haticeperk488@gmail.com";
 
 async function mailGonder(
   aliciEmail,
@@ -15,8 +23,8 @@ async function mailGonder(
   htmlIcerik = null,
 ) {
   // API anahtarı tanımlı değilse simülasyon modunda çalış
-  if (!resend) {
-    console.log("📧 [MAIL SİMÜLASYON] Resend API anahtarı henüz bağlı değil.");
+  if (!apiInstance) {
+    console.log("📧 [MAIL SİMÜLASYON] Brevo API anahtarı henüz bağlı değil.");
     console.log(`   Alıcı: ${aliciEmail}`);
     console.log(`   Konu: ${konu}`);
     console.log(`   İçerik: ${icerik}`);
@@ -27,42 +35,32 @@ async function mailGonder(
   }
 
   try {
-    const mailAyarlari = {
-      from: GONDEREN,
-      to: aliciEmail,
-      subject: konu,
-      text: icerik,
-    };
+    const mail = new SibApiV3Sdk.SendSmtpEmail();
+    mail.sender = { name: GONDEREN_ADI, email: GONDEREN_EMAIL };
+    mail.to = [{ email: aliciEmail }];
+    mail.subject = konu;
+    mail.textContent = icerik;
 
     if (htmlIcerik) {
-      mailAyarlari.html = htmlIcerik;
+      mail.htmlContent = htmlIcerik;
     }
 
-    // Resend, ekleri {filename, content} bekliyor, bizim mevcut ek formatımız
-    // zaten bu şekilde olduğu için doğrudan aktarıyoruz.
     if (ekler.length > 0) {
-      mailAyarlari.attachments = ekler.map((ek) => ({
-        filename: ek.filename,
-        content: ek.content,
+      mail.attachment = ekler.map((ek) => ({
+        name: ek.filename,
+        content: Buffer.isBuffer(ek.content)
+          ? ek.content.toString("base64")
+          : ek.content,
       }));
     }
 
-    const { data, error } = await resend.emails.send(mailAyarlari);
-
-    if (error) {
-      console.error("E-posta gönderim hatası:", error.message || error);
-      return {
-        simulated: false,
-        success: false,
-        error: error.message || String(error),
-      };
-    }
-
-    console.log(`✅ E-posta gönderildi. Message ID: ${data.id}`);
-    return { simulated: false, success: true, messageId: data.id };
+    const sonuc = await apiInstance.sendTransacEmail(mail);
+    console.log(`✅ E-posta gönderildi. Message ID: ${sonuc.body.messageId}`);
+    return { simulated: false, success: true, messageId: sonuc.body.messageId };
   } catch (err) {
-    console.error("E-posta gönderim hatası:", err.message);
-    return { simulated: false, success: false, error: err.message };
+    const detay = err.response?.body?.message || err.message;
+    console.error("E-posta gönderim hatası:", detay);
+    return { simulated: false, success: false, error: detay };
   }
 }
 
