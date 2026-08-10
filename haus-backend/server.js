@@ -217,7 +217,7 @@ app.post(
           continue;
         }
 
-        const connection = db;
+        const connection = await db.getConnection();
         try {
           await connection.beginTransaction();
 
@@ -278,6 +278,8 @@ app.post(
               ? "Bu e-posta zaten kayıtlı."
               : satirHatasi.message;
           sonuclar.hatalar.push(`${email}: ${detay}`);
+        } finally {
+          connection.release();
         }
       }
 
@@ -1255,7 +1257,7 @@ app.post("/api/basvuru-onayla", verifyToken, async (req, res) => {
     return res.status(400).json({ error: "stajyerId zorunludur." });
   }
 
-  const connection = db;
+  const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
@@ -1311,8 +1313,9 @@ app.post("/api/basvuru-onayla", verifyToken, async (req, res) => {
         error: "Bu e-posta adresine sahip bir kullanıcı zaten mevcut.",
       });
     }
-
     res.status(500).json({ error: "Başvuru onaylanırken bir hata oluştu." });
+  } finally {
+    connection.release();
   }
 });
 
