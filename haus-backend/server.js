@@ -3281,7 +3281,7 @@ app.post("/api/ik/kullanici-olustur", verifyToken, async (req, res) => {
     return res.status(400).json({ error: "Şifre en az 6 karakter olmalıdır." });
   }
 
-  const connection = db;
+  const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
@@ -3326,6 +3326,8 @@ app.post("/api/ik/kullanici-olustur", verifyToken, async (req, res) => {
     res
       .status(500)
       .json({ error: "Kullanıcı oluşturulurken bir hata oluştu." });
+  } finally {
+    connection.release();
   }
 });
 
