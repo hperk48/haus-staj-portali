@@ -7,8 +7,8 @@ let transporter = null;
 if (GMAIL_USER && GMAIL_APP_PASSWORD) {
   transporter = nodemailer.createTransport({
     host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
+    port: 587,
+    secure: false,
     auth: {
       user: GMAIL_USER,
       pass: GMAIL_APP_PASSWORD,
