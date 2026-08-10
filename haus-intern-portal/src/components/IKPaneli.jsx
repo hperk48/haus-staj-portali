@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { API_URL } from "../config";
 import ProfilFotoYukleyici from "./ProfilFotoYukleyici";
 import {
   PieChart,
@@ -15,7 +16,6 @@ import {
   YAxis,
   CartesianGrid,
 } from "recharts";
-import { API_URL } from "../config";
 
 function IKPaneli() {
   const navigate = useNavigate();
@@ -34,6 +34,7 @@ function IKPaneli() {
   const [kullanicilar, setKullanicilar] = useState([]);
   const [kullanicilarYukleniyor, setKullanicilarYukleniyor] = useState(true);
   const [kullanicilarHata, setKullanicilarHata] = useState("");
+  const [silinenKullaniciId, setSilinenKullaniciId] = useState(null);
   const [adSoyad, setAdSoyad] = useState("");
   const [yeniEmail, setYeniEmail] = useState("");
   const [yeniSifre, setYeniSifre] = useState("");
@@ -119,6 +120,35 @@ function IKPaneli() {
       setKullanicilarHata(err.message);
     } finally {
       setKullanicilarYukleniyor(false);
+    }
+  };
+
+  const handleKullaniciSil = async (kullaniciId, adSoyad) => {
+    if (
+      !window.confirm(
+        `${adSoyad} adlı hesabı kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`,
+      )
+    ) {
+      return;
+    }
+
+    setSilinenKullaniciId(kullaniciId);
+    try {
+      const response = await fetch(
+        `http://localhost:3000/api/ik/kullanici/${kullaniciId}`,
+        {
+          method: "DELETE",
+          headers: yetkiHeader(),
+        },
+      );
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Hesap silinemedi.");
+
+      await kullanicilariGetir();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSilinenKullaniciId(null);
     }
   };
 
@@ -950,7 +980,7 @@ function IKPaneli() {
               {!yukleniyor && !hata && filtreliBasvurular.length > 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {filtreliBasvurular.map((b) => {
-                    const cvUrl = `${API_URL}/${b.CVPath.replace(/\\/g, "/")}`;
+                    const cvUrl = `http://localhost:3000/${b.CVPath.replace(/\\/g, "/")}`;
                     const tarih = new Date(b.KayitTarihi).toLocaleDateString(
                       "tr-TR",
                     );
@@ -1379,6 +1409,9 @@ function IKPaneli() {
                               <th className="py-3 px-4 font-semibold">
                                 Oluşturulma
                               </th>
+                              <th className="py-3 px-4 font-semibold text-right">
+                                İşlem
+                              </th>
                             </tr>
                           </thead>
                           <tbody className="text-sm text-[#281717] divide-y divide-[#f0eeed]">
@@ -1405,6 +1438,21 @@ function IKPaneli() {
                                   {new Date(
                                     k.OlusturmaTarihi,
                                   ).toLocaleDateString("tr-TR")}
+                                </td>
+                                <td className="py-3 px-4 text-right">
+                                  <button
+                                    onClick={() =>
+                                      handleKullaniciSil(k.KullaniciID, k.Email)
+                                    }
+                                    disabled={
+                                      silinenKullaniciId === k.KullaniciID
+                                    }
+                                    className="px-3 py-1.5 bg-[#fdecea] text-[#c0392b] rounded-md text-xs font-semibold hover:bg-[#fbd8d5] transition-colors disabled:opacity-50"
+                                  >
+                                    {silinenKullaniciId === k.KullaniciID
+                                      ? "Siliniyor..."
+                                      : "Sil"}
+                                  </button>
                                 </td>
                               </tr>
                             ))}
