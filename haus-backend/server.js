@@ -2888,7 +2888,7 @@ app.post("/api/ik/mentor-ata", verifyToken, async (req, res) => {
       mailGonder(
         MentorEmail,
         "HAUS Staj Portalı - Size Yeni Bir Stajyer Atandı",
-        `Merhaba ${MentorAdi},\n\n${StajyerAdi} adlı stajyer size mentör olarak atandı.\n\nDepartman: ${Departman}\nÜniversite: ${Universite}\nBölüm: ${Bolum}\n\nStajyerin günlük raporlarını Mentor Panelinizden takip edebilirsiniz.\n\nHAUS Centrifuge Technologies`,
+        `Merhaba ${MentorAdi},\n\n${StajyerAdi} adlı stajyerin mentörü olarak atandınız.\n\nDepartman: ${Departman}\nÜniversite: ${Universite}\nBölüm: ${Bolum}\n\nStajyerin günlük raporlarını Mentor Panelinizden takip edebilirsiniz.\n\nHAUS Centrifuge Technologies`,
       ).catch((err) =>
         console.error("Mentor atama maili hatası (arka plan):", err.message),
       );
@@ -2896,7 +2896,7 @@ app.post("/api/ik/mentor-ata", verifyToken, async (req, res) => {
       // Mentöre uygulama içi bildirim
       await bildirimOlustur(
         MentorKullaniciID,
-        `${StajyerAdi} adlı stajyer size mentör olarak atandı.`,
+        `${StajyerAdi} adlı stajyerin mentörü olarak atandınız.`,
       );
     }
 
