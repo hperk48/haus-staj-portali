@@ -175,7 +175,6 @@ function TopluluAlani() {
         },
         body: JSON.stringify({
           gonderiId,
-          stajyerId: AKTIF_STAJYER_ID,
           yorumMetni: metin,
         }),
       });
@@ -196,7 +195,6 @@ function TopluluAlani() {
     try {
       const token = localStorage.getItem("token");
       const formData = new FormData();
-      formData.append("stajyerId", AKTIF_STAJYER_ID);
       formData.append("baslik", nihaiBaslik);
       formData.append("icerik", icerik);
       formData.append("kategori", kategori);
@@ -510,12 +508,25 @@ function TopluluAlani() {
                             : "ST"}
                         </div>
                         <div>
-                          <h4
-                            className="text-sm font-bold text-gray-900 leading-tight"
-                            style={{ fontFamily: "var(--font-display)" }}
-                          >
-                            {g.AdSoyad}
-                          </h4>
+                          <div className="flex items-center gap-1.5">
+                            <h4
+                              className="text-sm font-bold text-gray-900 leading-tight"
+                              style={{ fontFamily: "var(--font-display)" }}
+                            >
+                              {g.AdSoyad}
+                            </h4>
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                                g.YazarRol === "Mentor"
+                                  ? "bg-[#eaf2fd] text-[#2563eb]"
+                                  : g.YazarRol === "IK"
+                                    ? "bg-[#fdf2f2] text-[#b1002c]"
+                                    : "bg-[#eafaf1] text-[#1e7e42]"
+                              }`}
+                            >
+                              {g.YazarRol === "IK" ? "İK" : g.YazarRol}
+                            </span>
+                          </div>
                           <p className="text-[11px] text-gray-400">
                             {g.Departman || "Stajyer"} •{" "}
                             {new Date(g.OlusturmaTarihi).toLocaleDateString(
@@ -530,7 +541,8 @@ function TopluluAlani() {
                         >
                           {badge.text}
                         </span>
-                        {String(g.StajyerID) === String(AKTIF_STAJYER_ID) && (
+                        {String(g.YazarKullaniciID) ===
+                          String(AKTIF_KULLANICI_ID) && (
                           <button
                             onClick={() => handleGonderiSil(g.GonderiID)}
                             disabled={siliniyorId === g.GonderiID}
