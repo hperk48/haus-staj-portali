@@ -1031,18 +1031,8 @@ async function ozelTasarimPdfOlustur(tasarimHtml, stajyer, raporlar) {
     </html>
   `;
 
-  let chromiumYolu =
-    process.env.PUPPETEER_EXECUTABLE_PATH || "/usr/bin/chromium";
-  try {
-    chromiumYolu = execSync("which chromium").toString().trim();
-  } catch (bulunamadiHatasi) {
-    console.error(
-      "Chromium yolu 'which' ile bulunamadı, varsayılan kullanılıyor.",
-    );
-  }
-
   const browser = await puppeteer.launch({
-    executablePath: chromiumYolu,
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
     headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
   });
