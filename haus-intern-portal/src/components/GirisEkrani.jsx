@@ -35,13 +35,19 @@ function GirisEkrani() {
       girisYap({ token, rol, stajyerId, mentorId });
 
       // Role göre yönlendir
+      // Role göre yönlendir
+      let hedefSayfa = "/";
       if (rol === "IK") {
-        navigate("/ik");
+        hedefSayfa = "/ik";
       } else if (rol === "Mentor") {
-        navigate("/mentor"); // henüz oluşturulmadı, ileride yapılacak
+        hedefSayfa = "/mentor";
       } else if (rol === "Stajyer") {
-        navigate("/stajyer"); // henüz oluşturulmadı, ileride yapılacak
+        hedefSayfa = "/stajyer";
       }
+
+      navigate(hedefSayfa);
+      // Panelin doğru hesapla, sıfırdan (eski verisi kalmadan) yüklenmesi için kısa bir gecikmeyle yenile
+      setTimeout(() => window.location.reload(), 100);
     } catch (err) {
       setGirisHatasi(
         err.response?.data?.error || "Giriş sırasında bir hata oluştu.",
