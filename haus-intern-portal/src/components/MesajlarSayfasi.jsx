@@ -14,7 +14,6 @@ function MesajlarSayfasi() {
   const [mesajlarYukleniyor, setMesajlarYukleniyor] = useState(false);
   const [yeniMesaj, setYeniMesaj] = useState("");
   const [gonderiliyor, setGonderiliyor] = useState(false);
-
   const socketRef = useRef(null);
   const mesajSonuRef = useRef(null);
   const seciliKisiRef = useRef(null);
