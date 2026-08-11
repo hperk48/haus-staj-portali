@@ -49,7 +49,7 @@ function MentorPaneli() {
     }
     profilGetir();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mentorId, navigate]);
+  }, [mentorId, navigate, token]);
 
   const raporlariGetir = async (id) => {
     setYukleniyor(true);
@@ -415,6 +415,25 @@ function MentorPaneli() {
                   : "Günlük Rapor Onayı"}
             </h1>
             <div className="flex items-center gap-4">
+              <button
+                onClick={() => navigate("/mesajlar")}
+                className="text-sm font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-brand)] transition-colors flex items-center gap-1"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  chat
+                </span>
+                Mesajlar
+              </button>
+
+              <button
+                onClick={() => navigate("/topluluk")}
+                className="text-sm font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-brand)] transition-colors flex items-center gap-1"
+              >
+                <span className="material-symbols-outlined text-[18px]">
+                  groups
+                </span>
+                Topluluk
+              </button>
               <BildirimZili />
               <button
                 onClick={handleCikisYap}

@@ -2690,17 +2690,17 @@ app.get("/api/community/gonderiler", verifyToken, async (req, res) => {
 
     const [rows] = await db.execute(
       `SELECT g.GonderiID, g.StajyerID, g.Baslik, g.Icerik, g.Kategori, g.BegeniSayisi, g.OlusturmaTarihi,
-              s.AdSoyad, s.Departman
+              g.YazarKullaniciID, g.YazarRol,
+              g.YazarAdSoyad AS AdSoyad, g.YazarDepartman AS Departman
        FROM HAUS_CommunityGonderileri g
-       JOIN HAUS_Stajyerler s ON g.StajyerID = s.StajyerID
        ORDER BY g.OlusturmaTarihi DESC
        LIMIT ${sayfaBasi} OFFSET ${offset}`,
     );
     for (let gonderi of rows) {
       const [yorumlar] = await db.execute(
-        `SELECT y.YorumID, y.YorumMetni, y.OlusturmaTarihi, s.AdSoyad, s.Departman
+        `SELECT y.YorumID, y.YorumMetni, y.OlusturmaTarihi,
+                y.YazarAdSoyad AS AdSoyad, y.YazarDepartman AS Departman
          FROM HAUS_CommunityYorumlar y
-         JOIN HAUS_Stajyerler s ON y.StajyerID = s.StajyerID
          WHERE y.GonderiID = ?
          ORDER BY y.OlusturmaTarihi ASC`,
         [gonderi.GonderiID],
@@ -2739,15 +2739,44 @@ app.post(
   verifyToken,
   topluluGorselUpload.single("gorsel"),
   async (req, res) => {
-    const { stajyerId, baslik, icerik, kategori } = req.body;
+    const { baslik, icerik, kategori } = req.body;
 
-    if (!stajyerId || !baslik || !icerik) {
+    if (!baslik || !icerik) {
       return res.status(400).json({
-        error: "stajyerId, baslik ve icerik zorunludur.",
+        error: "baslik ve icerik zorunludur.",
       });
     }
 
     try {
+      // Yazarın kim olduğunu, rolüne göre doğru tablodan bul
+      let stajyerId = null;
+      let yazarAdSoyad = "";
+      let yazarDepartman = "";
+
+      if (req.user.rol === "Stajyer") {
+        const [rows] = await db.execute(
+          "SELECT StajyerID, AdSoyad, Departman FROM HAUS_Stajyerler WHERE KullaniciID = ?",
+          [req.user.kullaniciId],
+        );
+        if (rows.length > 0) {
+          stajyerId = rows[0].StajyerID;
+          yazarAdSoyad = rows[0].AdSoyad;
+          yazarDepartman = rows[0].Departman;
+        }
+      } else if (req.user.rol === "Mentor") {
+        const [rows] = await db.execute(
+          "SELECT AdSoyad, Departman FROM HAUS_Mentorler WHERE KullaniciID = ?",
+          [req.user.kullaniciId],
+        );
+        if (rows.length > 0) {
+          yazarAdSoyad = rows[0].AdSoyad;
+          yazarDepartman = rows[0].Departman;
+        }
+      } else if (req.user.rol === "IK") {
+        yazarAdSoyad = "İnsan Kaynakları";
+        yazarDepartman = "İK";
+      }
+
       let nihaiIcerik = icerik;
       if (req.file) {
         const gorselYolu = req.file.path.replace(/\\/g, "/");
@@ -2755,9 +2784,19 @@ app.post(
       }
 
       const [result] = await db.execute(
-        `INSERT INTO HAUS_CommunityGonderileri (StajyerID, Baslik, Icerik, Kategori)
-         VALUES (?, ?, ?, ?)`,
-        [stajyerId, baslik, nihaiIcerik, kategori || "Genel"],
+        `INSERT INTO HAUS_CommunityGonderileri
+          (StajyerID, Baslik, Icerik, Kategori, YazarKullaniciID, YazarRol, YazarAdSoyad, YazarDepartman)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          stajyerId,
+          baslik,
+          nihaiIcerik,
+          kategori || "Genel",
+          req.user.kullaniciId,
+          req.user.rol,
+          yazarAdSoyad,
+          yazarDepartman,
+        ],
       );
 
       res.status(201).json({
@@ -2766,11 +2805,6 @@ app.post(
       });
     } catch (err) {
       console.error("Gönderi oluşturma hatası:", err);
-
-      if (err.code === "ER_NO_REFERENCED_ROW_2") {
-        return res.status(400).json({ error: "Geçersiz stajyerId." });
-      }
-
       res.status(500).json({ error: "Gönderi paylaşılırken bir hata oluştu." });
     }
   },
@@ -2800,19 +2834,56 @@ app.post("/api/community/gonderi-begen", verifyToken, async (req, res) => {
 
 // 4. Gönderiye Yorum Yap
 app.post("/api/community/yorum-yap", verifyToken, async (req, res) => {
-  const { gonderiId, stajyerId, yorumMetni } = req.body;
+  const { gonderiId, yorumMetni } = req.body;
 
-  if (!gonderiId || !stajyerId || !yorumMetni || !yorumMetni.trim()) {
+  if (!gonderiId || !yorumMetni || !yorumMetni.trim()) {
     return res
       .status(400)
-      .json({ error: "gonderiId, stajyerId ve yorumMetni zorunludur." });
+      .json({ error: "gonderiId ve yorumMetni zorunludur." });
   }
 
   try {
+    let stajyerId = null;
+    let yazarAdSoyad = "";
+    let yazarDepartman = "";
+
+    if (req.user.rol === "Stajyer") {
+      const [rows] = await db.execute(
+        "SELECT StajyerID, AdSoyad, Departman FROM HAUS_Stajyerler WHERE KullaniciID = ?",
+        [req.user.kullaniciId],
+      );
+      if (rows.length > 0) {
+        stajyerId = rows[0].StajyerID;
+        yazarAdSoyad = rows[0].AdSoyad;
+        yazarDepartman = rows[0].Departman;
+      }
+    } else if (req.user.rol === "Mentor") {
+      const [rows] = await db.execute(
+        "SELECT AdSoyad, Departman FROM HAUS_Mentorler WHERE KullaniciID = ?",
+        [req.user.kullaniciId],
+      );
+      if (rows.length > 0) {
+        yazarAdSoyad = rows[0].AdSoyad;
+        yazarDepartman = rows[0].Departman;
+      }
+    } else if (req.user.rol === "IK") {
+      yazarAdSoyad = "İnsan Kaynakları";
+      yazarDepartman = "İK";
+    }
+
     await db.execute(
-      `INSERT INTO HAUS_CommunityYorumlar (GonderiID, StajyerID, YorumMetni)
-       VALUES (?, ?, ?)`,
-      [gonderiId, stajyerId, yorumMetni.trim()],
+      `INSERT INTO HAUS_CommunityYorumlar
+        (GonderiID, StajyerID, YorumMetni, YazarKullaniciID, YazarRol, YazarAdSoyad, YazarDepartman)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        gonderiId,
+        stajyerId,
+        yorumMetni.trim(),
+        req.user.kullaniciId,
+        req.user.rol,
+        yazarAdSoyad,
+        yazarDepartman,
+      ],
     );
     res.status(201).json({ message: "Yorum başarıyla eklendi." });
   } catch (err) {
@@ -2828,20 +2899,9 @@ app.delete(
     const { gonderiId } = req.params;
 
     try {
-      const [stajyerRows] = await db.execute(
-        "SELECT StajyerID FROM HAUS_Stajyerler WHERE KullaniciID = ?",
-        [req.user.kullaniciId],
-      );
-
-      if (stajyerRows.length === 0) {
-        return res
-          .status(403)
-          .json({ error: "Bu işlem için stajyer hesabı gereklidir." });
-      }
-
       const [result] = await db.execute(
-        "DELETE FROM HAUS_CommunityGonderileri WHERE GonderiID = ? AND StajyerID = ?",
-        [gonderiId, stajyerRows[0].StajyerID],
+        "DELETE FROM HAUS_CommunityGonderileri WHERE GonderiID = ? AND YazarKullaniciID = ?",
+        [gonderiId, req.user.kullaniciId],
       );
 
       if (result.affectedRows === 0) {

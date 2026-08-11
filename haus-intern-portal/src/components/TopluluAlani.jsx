@@ -2,6 +2,19 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
 
+// Token'ın içinden gerçek KullaniciID'yi okuyoruz (giriş yapan herkes için, role bakılmaksızın)
+function tokenKullaniciIdOku() {
+  try {
+    const token = localStorage.getItem("token");
+    if (!token) return null;
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload.kullaniciId;
+  } catch {
+    return null;
+  }
+}
+
+const AKTIF_KULLANICI_ID = tokenKullaniciIdOku();
 const AKTIF_STAJYER_ID = localStorage.getItem("stajyerId") || 1;
 
 function TopluluAlani() {

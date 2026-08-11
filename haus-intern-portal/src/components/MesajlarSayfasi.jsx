@@ -23,11 +23,17 @@ function MesajlarSayfasi() {
     seciliKisiRef.current = seciliKisi;
   }, [seciliKisi]);
 
-  // Kişileri getir
+  const geriDon = () => {
+    const rol = localStorage.getItem("rol");
+    if (rol === "IK") navigate("/ik");
+    else if (rol === "Mentor") navigate("/mentor");
+    else navigate("/stajyer");
+  };
+
   const kisileriGetir = async () => {
     setKisilerYukleniyor(true);
     try {
-      const response = await fetch(API_URL + "/api/stajyer/mesaj-kisiler", {
+      const response = await fetch(`${API_URL}/api/mesaj-kisiler`, {
         headers: yetkiHeader(),
       });
       const data = await response.json();
@@ -39,14 +45,12 @@ function MesajlarSayfasi() {
     }
   };
 
-  // Seçili kişiyle geçmiş mesajları getir
   const mesajlariGetir = async (kullaniciId) => {
     setMesajlarYukleniyor(true);
     try {
-      const response = await fetch(
-        `${API_URL}/api/stajyer/mesajlar/${kullaniciId}`,
-        { headers: yetkiHeader() },
-      );
+      const response = await fetch(`${API_URL}/api/mesajlar/${kullaniciId}`, {
+        headers: yetkiHeader(),
+      });
       const data = await response.json();
       setMesajlar(data);
     } catch (err) {
@@ -56,7 +60,6 @@ function MesajlarSayfasi() {
     }
   };
 
-  // Socket.io bağlantısını kur (sayfa açılınca bir kere)
   useEffect(() => {
     if (!token) {
       navigate("/");
@@ -68,9 +71,9 @@ function MesajlarSayfasi() {
     const socket = io(API_URL, {
       auth: { token },
     });
+    socketRef.current = socket;
 
     socket.on("yeni-mesaj", (mesaj) => {
-      // Şu an açık olan sohbetle ilgiliyse anında listeye ekle
       const acikKisi = seciliKisiRef.current;
       if (
         acikKisi &&
@@ -102,7 +105,7 @@ function MesajlarSayfasi() {
 
     setGonderiliyor(true);
     try {
-      const response = await fetch(API_URL + "/api/stajyer/mesaj-gonder", {
+      const response = await fetch(`${API_URL}/api/mesaj-gonder`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -130,7 +133,7 @@ function MesajlarSayfasi() {
           .map((k) => k[0])
           .join("")
           .toUpperCase()
-      : "ST";
+      : "?";
 
   return (
     <div className="min-h-screen bg-[#f7f5f4] p-6">
@@ -143,10 +146,10 @@ function MesajlarSayfasi() {
             Mesajlar
           </h1>
           <button
-            onClick={() => navigate("/stajyer")}
+            onClick={geriDon}
             className="text-sm font-semibold text-[#5f5e5e] hover:text-[#b1002c]"
           >
-            ← Genel Özet'e Dön
+            ← Geri Dön
           </button>
         </div>
 
@@ -154,19 +157,19 @@ function MesajlarSayfasi() {
           {/* Sol: Kişi listesi */}
           <div className="w-64 border-r border-[#e6e2e1] flex flex-col shrink-0">
             <div className="px-4 py-3 border-b border-[#e6e2e1]">
-              <h3 className="text-sm font-bold text-[#281717]">Stajyerler</h3>
+              <h3 className="text-sm font-bold text-[#281717]">Kişiler</h3>
             </div>
             <div className="flex-1 overflow-y-auto">
               {kisilerYukleniyor ? (
                 <p className="text-xs text-[#5f5e5e] p-4">Yükleniyor...</p>
               ) : kisiler.length === 0 ? (
                 <p className="text-xs text-[#5f5e5e] p-4">
-                  Mesajlaşabileceğin başka stajyer yok.
+                  Mesajlaşabileceğin kimse yok.
                 </p>
               ) : (
                 kisiler.map((k) => (
                   <button
-                    key={k.StajyerID}
+                    key={k.KullaniciID}
                     onClick={() => handleKisiSec(k)}
                     className={`w-full text-left px-4 py-3 flex items-center gap-3 border-b border-[#f0eeed] transition-colors ${
                       seciliKisi?.KullaniciID === k.KullaniciID
@@ -182,7 +185,7 @@ function MesajlarSayfasi() {
                         {k.AdSoyad}
                       </p>
                       <p className="text-[10px] text-[#9b9b9b] truncate">
-                        {k.Departman}
+                        {k.Etiket}
                       </p>
                     </div>
                   </button>
@@ -210,7 +213,7 @@ function MesajlarSayfasi() {
                       {seciliKisi.AdSoyad}
                     </p>
                     <p className="text-[10px] text-[#9b9b9b]">
-                      {seciliKisi.Departman}
+                      {seciliKisi.Etiket}
                     </p>
                   </div>
                 </div>
