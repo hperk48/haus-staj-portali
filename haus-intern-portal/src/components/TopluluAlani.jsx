@@ -131,16 +131,19 @@ function TopluluAlani() {
         setStajyerBilgi({
           adSoyad: data.stajyer.AdSoyad,
           departman: data.stajyer.Departman,
+          rol: rol,
         });
       } else if (rol === "Mentor") {
         setStajyerBilgi({
           adSoyad: data.AdSoyad,
           departman: data.Departman,
+          rol: rol,
         });
       } else if (rol === "IK") {
         setStajyerBilgi({
           adSoyad: "İnsan Kaynakları",
           departman: "İK",
+          rol: rol,
         });
       }
     } catch (err) {
@@ -298,7 +301,32 @@ function TopluluAlani() {
               <h3 className="font-bold text-gray-900 mt-2 text-base">
                 {stajyerBilgi.adSoyad}
               </h3>
-              <p className="text-xs text-gray-500">{stajyerBilgi.departman}</p>
+              <span
+                className={`inline-block mt-1 text-[9px] font-bold px-2 py-0.5 rounded-full ${
+                  stajyerBilgi.rol === "Mentor"
+                    ? "bg-[#eaf2fd] text-[#2563eb]"
+                    : stajyerBilgi.rol === "IK"
+                      ? "bg-[#fdf2f2] text-[#b1002c]"
+                      : "bg-[#eafaf1] text-[#1e7e42]"
+                }`}
+              >
+                {stajyerBilgi.rol === "IK" ? "İK" : stajyerBilgi.rol}
+              </span>
+              <p className="text-xs text-gray-500 mt-1">
+                {stajyerBilgi.departman}
+              </p>
+
+              <button
+                onClick={() => {
+                  const rol = localStorage.getItem("rol");
+                  if (rol === "IK") navigate("/ik");
+                  else if (rol === "Mentor") navigate("/mentor");
+                  else navigate("/stajyer");
+                }}
+                className="mt-2 text-[10px] font-semibold text-[#b1002c] hover:underline"
+              >
+                Profili Düzenle
+              </button>
 
               <div className="mt-4 pt-3 border-t border-gray-100 flex justify-around text-center">
                 <div>
