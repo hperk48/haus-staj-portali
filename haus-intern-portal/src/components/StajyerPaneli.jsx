@@ -136,7 +136,7 @@ function StajyerPaneli() {
     profilGetir();
     gorevleriGetir();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
+  }, [navigate, token]);
 
   useEffect(() => {
     if (aktifTab === "raporlar" && tumRaporlar.length === 0) {
