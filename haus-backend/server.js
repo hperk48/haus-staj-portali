@@ -1787,20 +1787,27 @@ app.post("/api/gunluk-rapor", async (req, res) => {
 
 // ---------- Stajyerler Arası Mesajlaşma ----------
 
-app.get("/api/stajyer/mesaj-kisiler", verifyToken, async (req, res) => {
-  if (req.user.rol !== "Stajyer") {
-    return res
-      .status(403)
-      .json({ error: "Bu işlem için Stajyer yetkisi gereklidir." });
-  }
-
+app.get("/api/mesaj-kisiler", verifyToken, async (req, res) => {
   try {
     const [rows] = await db.execute(
-      `SELECT s.StajyerID, s.AdSoyad, s.Departman, s.KullaniciID
+      `SELECT s.KullaniciID, s.AdSoyad, CONCAT(s.Departman, ' · Stajyer') AS Etiket
        FROM HAUS_Stajyerler s
        WHERE s.KullaniciID IS NOT NULL AND s.KullaniciID != ?
-       ORDER BY s.AdSoyad ASC`,
-      [req.user.kullaniciId],
+
+       UNION
+
+       SELECT m.KullaniciID, m.AdSoyad, CONCAT(m.Departman, ' · Mentör') AS Etiket
+       FROM HAUS_Mentorler m
+       WHERE m.KullaniciID IS NOT NULL AND m.KullaniciID != ?
+
+       UNION
+
+       SELECT k.KullaniciID, 'İnsan Kaynakları' AS AdSoyad, 'İK' AS Etiket
+       FROM HAUS_Kullanicilar k
+       WHERE k.Rol = 'IK' AND k.KullaniciID != ?
+
+       ORDER BY AdSoyad ASC`,
+      [req.user.kullaniciId, req.user.kullaniciId, req.user.kullaniciId],
     );
     res.status(200).json(rows);
   } catch (err) {
@@ -1809,54 +1816,37 @@ app.get("/api/stajyer/mesaj-kisiler", verifyToken, async (req, res) => {
   }
 });
 
-app.get(
-  "/api/stajyer/mesajlar/:digerKullaniciId",
-  verifyToken,
-  async (req, res) => {
-    if (req.user.rol !== "Stajyer") {
-      return res
-        .status(403)
-        .json({ error: "Bu işlem için Stajyer yetkisi gereklidir." });
-    }
+app.get("/api/mesajlar/:digerKullaniciId", verifyToken, async (req, res) => {
+  const { digerKullaniciId } = req.params;
 
-    const { digerKullaniciId } = req.params;
-
-    try {
-      const [rows] = await db.execute(
-        `SELECT MesajID, GondericiKullaniciID, AliciKullaniciID, Mesaj, OlusturmaTarihi
+  try {
+    const [rows] = await db.execute(
+      `SELECT MesajID, GondericiKullaniciID, AliciKullaniciID, Mesaj, OlusturmaTarihi
        FROM HAUS_Mesajlar
        WHERE (GondericiKullaniciID = ? AND AliciKullaniciID = ?)
           OR (GondericiKullaniciID = ? AND AliciKullaniciID = ?)
        ORDER BY OlusturmaTarihi ASC`,
-        [
-          req.user.kullaniciId,
-          digerKullaniciId,
-          digerKullaniciId,
-          req.user.kullaniciId,
-        ],
-      );
+      [
+        req.user.kullaniciId,
+        digerKullaniciId,
+        digerKullaniciId,
+        req.user.kullaniciId,
+      ],
+    );
 
-      // Karşı taraftan gelen mesajları okundu işaretle
-      await db.execute(
-        `UPDATE HAUS_Mesajlar SET OkunduMu = 1 WHERE GondericiKullaniciID = ? AND AliciKullaniciID = ?`,
-        [digerKullaniciId, req.user.kullaniciId],
-      );
+    await db.execute(
+      `UPDATE HAUS_Mesajlar SET OkunduMu = 1 WHERE GondericiKullaniciID = ? AND AliciKullaniciID = ?`,
+      [digerKullaniciId, req.user.kullaniciId],
+    );
 
-      res.status(200).json(rows);
-    } catch (err) {
-      console.error("Mesaj getirme hatası:", err);
-      res.status(500).json({ error: "Mesajlar getirilirken bir hata oluştu." });
-    }
-  },
-);
-
-app.post("/api/stajyer/mesaj-gonder", verifyToken, async (req, res) => {
-  if (req.user.rol !== "Stajyer") {
-    return res
-      .status(403)
-      .json({ error: "Bu işlem için Stajyer yetkisi gereklidir." });
+    res.status(200).json(rows);
+  } catch (err) {
+    console.error("Mesaj getirme hatası:", err);
+    res.status(500).json({ error: "Mesajlar getirilirken bir hata oluştu." });
   }
+});
 
+app.post("/api/mesaj-gonder", verifyToken, async (req, res) => {
   const { aliciKullaniciId, mesaj } = req.body;
 
   if (!aliciKullaniciId || !mesaj || !mesaj.trim()) {
@@ -1879,7 +1869,6 @@ app.post("/api/stajyer/mesaj-gonder", verifyToken, async (req, res) => {
       OlusturmaTarihi: new Date(),
     };
 
-    // Alıcıya gerçek zamanlı ilet (bağlıysa anında görür)
     io.to(`kullanici-${aliciKullaniciId}`).emit("yeni-mesaj", yeniMesaj);
 
     res.status(201).json(yeniMesaj);
@@ -1889,28 +1878,18 @@ app.post("/api/stajyer/mesaj-gonder", verifyToken, async (req, res) => {
   }
 });
 
-app.get(
-  "/api/stajyer/mesaj-okunmamis-sayisi",
-  verifyToken,
-  async (req, res) => {
-    if (req.user.rol !== "Stajyer") {
-      return res
-        .status(403)
-        .json({ error: "Bu işlem için Stajyer yetkisi gereklidir." });
-    }
-
-    try {
-      const [rows] = await db.execute(
-        `SELECT COUNT(*) AS okunmamis FROM HAUS_Mesajlar WHERE AliciKullaniciID = ? AND OkunduMu = 0`,
-        [req.user.kullaniciId],
-      );
-      res.status(200).json({ okunmamis: rows[0].okunmamis });
-    } catch (err) {
-      console.error("Okunmamış mesaj sayısı getirme hatası:", err);
-      res.status(500).json({ error: "Sayı getirilirken bir hata oluştu." });
-    }
-  },
-);
+app.get("/api/mesaj-okunmamis-sayisi", verifyToken, async (req, res) => {
+  try {
+    const [rows] = await db.execute(
+      `SELECT COUNT(*) AS okunmamis FROM HAUS_Mesajlar WHERE AliciKullaniciID = ? AND OkunduMu = 0`,
+      [req.user.kullaniciId],
+    );
+    res.status(200).json({ okunmamis: rows[0].okunmamis });
+  } catch (err) {
+    console.error("Okunmamış mesaj sayısı getirme hatası:", err);
+    res.status(500).json({ error: "Sayı getirilirken bir hata oluştu." });
+  }
+});
 
 // ---------- Görev Takibi ----------
 
