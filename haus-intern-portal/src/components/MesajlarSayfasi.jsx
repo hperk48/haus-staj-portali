@@ -4,6 +4,8 @@ import { io } from "socket.io-client";
 import { useAuth } from "../context/AuthContext";
 import { API_URL } from "../config";
 
+// yeniden derleme
+
 function MesajlarSayfasi() {
   const navigate = useNavigate();
   const { token, yetkiHeader } = useAuth();
