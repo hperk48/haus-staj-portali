@@ -14,6 +14,7 @@ function MesajlarSayfasi() {
   const [mesajlarYukleniyor, setMesajlarYukleniyor] = useState(false);
   const [yeniMesaj, setYeniMesaj] = useState("");
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  const { token, yetkiHeader } = useAuth();
 
   const socketRef = useRef(null);
   const mesajSonuRef = useRef(null);
