@@ -115,15 +115,34 @@ function TopluluAlani() {
   const profilBilgisiniGetir = async () => {
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch(API_URL + "/api/stajyer/profil", {
+      const rol = localStorage.getItem("rol");
+
+      let endpoint = "/api/stajyer/profil";
+      if (rol === "Mentor") endpoint = "/api/mentor/profil";
+      else if (rol === "IK") endpoint = "/api/ik/profil";
+
+      const response = await fetch(API_URL + endpoint, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) return;
       const data = await response.json();
-      setStajyerBilgi({
-        adSoyad: data.stajyer.AdSoyad,
-        departman: data.stajyer.Departman,
-      });
+
+      if (rol === "Stajyer") {
+        setStajyerBilgi({
+          adSoyad: data.stajyer.AdSoyad,
+          departman: data.stajyer.Departman,
+        });
+      } else if (rol === "Mentor") {
+        setStajyerBilgi({
+          adSoyad: data.AdSoyad,
+          departman: data.Departman,
+        });
+      } else if (rol === "IK") {
+        setStajyerBilgi({
+          adSoyad: "İnsan Kaynakları",
+          departman: "İK",
+        });
+      }
     } catch (err) {
       console.error(err);
     }
