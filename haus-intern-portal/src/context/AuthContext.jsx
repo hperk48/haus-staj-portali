@@ -23,9 +23,6 @@ export function AuthProvider({ children }) {
       stajyerId: stajyerId || null,
       mentorId: mentorId || null,
     });
-
-    // Farklı bir hesaba geçişte eski verilerin ekranda kalmaması için sayfayı yenile
-    window.location.reload();
   }, []);
 
   // Çıkış yapıldığında çağrılır — hem state'i hem localStorage'ı temizler
