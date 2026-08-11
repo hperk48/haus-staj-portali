@@ -969,13 +969,13 @@ function stajDefteriPdfOlustur(stajyer, raporlar) {
 
 // ---------- Serbest Tasarımlı Şablon → PDF (Puppeteer ile) ----------
 
-async function ozelTasarimPdfOlustur(tasarimHtml, stajyer, raporlar) {
-  // [GÜN_BAŞLA]...[GÜN_BİTİR] arasındaki bölümü bul
-  console.log("TASARIM HTML İLK 500 KARAKTER:", tasarimHtml.slice(0, 500));
+async function ozelTasarimPdfOlustur(tasarimHtmlHam, stajyer, raporlar) {
+  // TinyMCE'nin Türkçe karakterleri HTML koduna çevirmesini (Ü → &Uuml; gibi) düzeltiyoruz
+  const tasarimHtml = htmlKodlariniCoz(tasarimHtmlHam);
+
   const donguEslesme = tasarimHtml.match(
     /\[GÜN_BAŞLA\]([\s\S]*?)\[GÜN_BİTİR\]/,
   );
-  console.log("DÖNGÜ EŞLEŞTİ Mİ:", !!donguEslesme);
 
   let sayfalarHtml = "";
 
