@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "../config";
 
 const AKTIF_STAJYER_ID = localStorage.getItem("stajyerId") || 1;
 
@@ -42,7 +43,7 @@ function TopluluAlani() {
     try {
       const token = localStorage.getItem("token");
       const response = await fetch(
-        "http://localhost:3000/api/community/gonderiler?sayfa=1",
+        API_URL + "/api/community/gonderiler?sayfa=1",
         { headers: { Authorization: `Bearer ${token}` } },
       );
       if (!response.ok) throw new Error("Gönderiler getirilemedi.");
@@ -65,7 +66,7 @@ function TopluluAlani() {
     try {
       const token = localStorage.getItem("token");
       const response = await fetch(
-        `http://localhost:3000/api/community/gonderiler?sayfa=${sonrakiSayfa}`,
+        `${API_URL}/api/community/gonderiler?sayfa=${sonrakiSayfa}`,
         { headers: { Authorization: `Bearer ${token}` } },
       );
       if (!response.ok) throw new Error("Gönderiler getirilemedi.");
@@ -85,7 +86,7 @@ function TopluluAlani() {
     setSiliniyorId(gonderiId);
     try {
       const token = localStorage.getItem("token");
-      await fetch(`http://localhost:3000/api/community/gonderi/${gonderiId}`, {
+      await fetch(`${API_URL}/api/community/gonderi/${gonderiId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -101,7 +102,7 @@ function TopluluAlani() {
   const profilBilgisiniGetir = async () => {
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:3000/api/stajyer/profil", {
+      const response = await fetch(API_URL + "/api/stajyer/profil", {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) return;
@@ -133,7 +134,7 @@ function TopluluAlani() {
   const handleBegeni = async (gonderiId) => {
     try {
       const token = localStorage.getItem("token");
-      await fetch("http://localhost:3000/api/community/gonderi-begen", {
+      await fetch(API_URL + "/api/community/gonderi-begen", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -153,7 +154,7 @@ function TopluluAlani() {
 
     try {
       const token = localStorage.getItem("token");
-      await fetch("http://localhost:3000/api/community/yorum-yap", {
+      await fetch(API_URL + "/api/community/yorum-yap", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -190,7 +191,7 @@ function TopluluAlani() {
         formData.append("gorsel", gorselDosyasi);
       }
 
-      await fetch("http://localhost:3000/api/community/gonderi-olustur", {
+      await fetch(API_URL + "/api/community/gonderi-olustur", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
