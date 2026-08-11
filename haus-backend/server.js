@@ -432,7 +432,7 @@ app.post(
 
     const gorselYolu = req.file.path.replace(/\\/g, "/");
     res.status(200).json({
-      location: `http://localhost:3000/${gorselYolu}`,
+      location: `${BACKEND_URL}/${gorselYolu}`,
     });
   },
 );
@@ -1483,7 +1483,7 @@ app.post("/api/sifremi-unuttum", sifreSifirlaLimiter, async (req, res) => {
       [resetToken, suresiDolacagiZaman, kullanici.KullaniciID],
     );
 
-    const sifirlamaLinki = `http://localhost:5173/sifre-sifirla?token=${resetToken}`;
+    const sifirlamaLinki = `https://prolific-blessing-production-29ff.up.railway.app/sifre-sifirla?token=${resetToken}`;
     const mailKonu = "HAUS Staj Portalı - Şifre Sıfırlama";
     const mailIcerik = `Merhaba,\n\nŞifrenizi sıfırlamak için aşağıdaki bağlantıya tıklayın. Bu bağlantı 15 dakika geçerlidir.\n\n${sifirlamaLinki}\n\nBu talebi siz yapmadıysanız bu e-postayı görmezden gelebilirsiniz.\n\nHAUS Centrifuge Technologies`;
 
@@ -3828,7 +3828,7 @@ app.use((err, req, res, next) => {
 const httpSunucu = http.createServer(app);
 
 const io = new Server(httpSunucu, {
-  cors: { origin: "http://localhost:5173" },
+  cors: { origin: process.env.FRONTEND_URL || "http://localhost:5173" },
 });
 
 // Socket.io bağlantılarını JWT ile doğrula
