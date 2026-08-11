@@ -18,6 +18,7 @@ const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const puppeteer = require("puppeteer-core");
 const { execSync } = require("child_process");
+const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3000";
 
 // Gerekli upload klasörlerini, yoksa otomatik oluştur
 const gerekliKlasorler = [
@@ -2689,7 +2690,7 @@ app.post(
       let nihaiIcerik = icerik;
       if (req.file) {
         const gorselYolu = req.file.path.replace(/\\/g, "/");
-        nihaiIcerik += `\n<img src="http://localhost:3000/${gorselYolu}" alt="Paylaşım Görseli" />`;
+        nihaiIcerik += `\n<img src="${BACKEND_URL}/${gorselYolu}" alt="Paylaşım Görseli" />`;
       }
 
       const [result] = await db.execute(
