@@ -921,9 +921,15 @@ function stajDefteriPdfOlustur(stajyer, raporlar) {
         );
 
       // Kod bloklarını gri kutu içinde, monospace fontla ekle
+      // Kod bloklarını gri kutu içinde, temiz metinle ekle
       kodBloklari.forEach((kod) => {
+        // TAB ve diğer görünmez kontrol karakterlerini temizle (PDFKit'in Courier fontunda çöp karaktere yol açıyordu)
+        const temizKod = kod
+          .replace(/\t/g, "  ")
+          .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
+
         const kutuBaslangicY = doc.y + 10;
-        const satirlar = kod.split("\n");
+        const satirlar = temizKod.split("\n");
         const kutuYuksekligi = satirlar.length * 12 + 16;
 
         doc
@@ -936,14 +942,13 @@ function stajDefteriPdfOlustur(stajyer, raporlar) {
           .fill();
 
         doc
-          .font("Courier")
+          .font("Govde")
           .fontSize(9)
           .fillColor("#222222")
-          .text(kod, 65, kutuBaslangicY + 8, { width: genislik - 130 });
+          .text(temizKod, 65, kutuBaslangicY + 8, { width: genislik - 130 });
 
         doc.moveDown(1);
       });
-
       // ---- Alt İmza Tablosu ----
       const imzaY = doc.page.height - 100;
       doc
@@ -1005,6 +1010,28 @@ async function ozelTasarimPdfOlustur(tasarimHtmlHam, stajyer, raporlar) {
     });
 
     tasarimHtml = oncesi + sayfalarHtml + sonrasi;
+  } else {
+    // Etiketler kullanılmamış — tüm tasarımın kendisini, her onaylı rapor için
+    // ayrı bir sayfa olarak tekrarlıyoruz (kullanıcı dostu varsayılan davranış)
+    raporlar.forEach((rapor, index) => {
+      let gunHtml = tasarimHtml
+        .replaceAll("{sayfaNo}", index + 1)
+        .replaceAll(
+          "{tarih}",
+          new Date(rapor.Tarih).toLocaleDateString("tr-TR"),
+        )
+        .replaceAll(
+          "{yapilanIs}",
+          htmlKodlariniCoz(rapor.BugunNeYapiyor || "").trim(),
+        )
+        .replaceAll(
+          "{icerik}",
+          htmlKodlariniCoz(rapor.DunNeYapildi || "").trim(),
+        );
+      sayfalarHtml += `<div style="page-break-after: always;">${gunHtml}</div>`;
+    });
+
+    tasarimHtml = sayfalarHtml;
   }
 
   // Öğrenci bilgisi etiketlerini doldur (döngü dışında, üstte/altta kullanılabilir)
@@ -1612,7 +1639,8 @@ app.post("/api/gunluk-rapor", async (req, res) => {
     );
 
     const [stajyerRows] = await db.execute(
-      `SELECT s.AdSoyad AS StajyerAdi, m.MentorID, m.AdSoyad AS MentorAdi, m.Email AS MentorEmail, m.KullaniciID AS MentorKullaniciID
+      `SELECT s.AdSoyad AS StajyerAdi, s.Universite, s.Bolum, s.Departman,
+              m.MentorID, m.AdSoyad AS MentorAdi, m.Email AS MentorEmail, m.KullaniciID AS MentorKullaniciID
        FROM HAUS_Stajyerler s
        LEFT JOIN HAUS_Mentorler m ON s.MentorID = m.MentorID
        WHERE s.StajyerID = ?`,
@@ -1676,6 +1704,7 @@ app.post("/api/gunluk-rapor", async (req, res) => {
       `;
 
       // Onaylanmış raporların güncel defterini PDF olarak hazırlayıp mentöre eklentide gönderelim
+      // Stajyerin kendi tasarımı varsa onu, yoksa varsayılan tasarımı kullanıyoruz
       let defterEkleri = [];
       try {
         const [onayliRaporlar] = await db.execute(
@@ -1687,10 +1716,33 @@ app.post("/api/gunluk-rapor", async (req, res) => {
         );
 
         if (onayliRaporlar.length > 0) {
-          const pdfBuffer = await stajDefteriPdfOlustur(
-            { AdSoyad: StajyerAdi },
-            onayliRaporlar,
+          const [ozelTasarimRows] = await db.execute(
+            "SELECT TasarimHtml FROM HAUS_SablonTasarimlari WHERE StajyerID = ?",
+            [stajyerId],
           );
+
+          let pdfBuffer;
+
+          if (ozelTasarimRows.length > 0 && ozelTasarimRows[0].TasarimHtml) {
+            // Kendi tasarımı var, onu kullan
+            pdfBuffer = await ozelTasarimPdfOlustur(
+              ozelTasarimRows[0].TasarimHtml,
+              {
+                AdSoyad: StajyerAdi,
+                Universite: stajyerRows[0].Universite,
+                Bolum: stajyerRows[0].Bolum,
+                Departman: stajyerRows[0].Departman,
+              },
+              onayliRaporlar,
+            );
+          } else {
+            // Kendi tasarımı yok, varsayılanı kullan
+            pdfBuffer = await stajDefteriPdfOlustur(
+              { AdSoyad: StajyerAdi },
+              onayliRaporlar,
+            );
+          }
+
           defterEkleri = [
             {
               filename: `${StajyerAdi.replace(/\s+/g, "_")}_Staj_Defteri.pdf`,
