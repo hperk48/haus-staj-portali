@@ -994,15 +994,11 @@ async function ozelTasarimPdfOlustur(tasarimHtmlHam, stajyer, raporlar) {
         )
         .replaceAll(
           "{yapilanIs}",
-          htmlKodlariniCoz(
-            (rapor.BugunNeYapiyor || "").replace(/<[^>]*>?/gm, " "),
-          ).trim(),
+          htmlKodlariniCoz(rapor.BugunNeYapiyor || "").trim(),
         )
         .replaceAll(
           "{icerik}",
-          htmlKodlariniCoz(
-            (rapor.DunNeYapildi || "").replace(/<[^>]*>?/gm, " "),
-          ).trim(),
+          htmlKodlariniCoz(rapor.DunNeYapildi || "").trim(),
         );
       sayfalarHtml += `<div style="page-break-after: always;">${gunHtml}</div>`;
     });
@@ -1026,6 +1022,8 @@ async function ozelTasarimPdfOlustur(tasarimHtmlHam, stajyer, raporlar) {
         body { font-family: Arial, sans-serif; font-size: 12px; color: #281717; }
         table { border-collapse: collapse; width: 100%; }
         td, th { border: 1px solid #281717; padding: 6px; }
+        pre { background: #f4f4f4; border-left: 3px solid #b1002c; padding: 10px 14px; border-radius: 4px; overflow-x: auto; font-size: 11px; }
+        code { font-family: 'Courier New', monospace; }
       </style>
     </head>
     <body>${tasarimHtml}</body>
