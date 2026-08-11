@@ -2863,6 +2863,43 @@ app.post("/api/ik/mentor-ata", verifyToken, async (req, res) => {
       return res.status(404).json({ error: "Stajyer bulunamadı." });
     }
 
+    // Stajyer ve mentörün bilgilerini çekip bilgilendirme yapalım
+    const [detayRows] = await db.execute(
+      `SELECT s.AdSoyad AS StajyerAdi, s.Departman, s.Bolum, s.Universite,
+              m.AdSoyad AS MentorAdi, m.Email AS MentorEmail, m.KullaniciID AS MentorKullaniciID
+       FROM HAUS_Stajyerler s
+       JOIN HAUS_Mentorler m ON m.MentorID = ?
+       WHERE s.StajyerID = ?`,
+      [mentorId, stajyerId],
+    );
+
+    if (detayRows.length > 0) {
+      const {
+        StajyerAdi,
+        Departman,
+        Bolum,
+        Universite,
+        MentorAdi,
+        MentorEmail,
+        MentorKullaniciID,
+      } = detayRows[0];
+
+      // Mentöre e-posta (beklemeden, arka planda)
+      mailGonder(
+        MentorEmail,
+        "HAUS Staj Portalı - Size Yeni Bir Stajyer Atandı",
+        `Merhaba ${MentorAdi},\n\n${StajyerAdi} adlı stajyer size mentör olarak atandı.\n\nDepartman: ${Departman}\nÜniversite: ${Universite}\nBölüm: ${Bolum}\n\nStajyerin günlük raporlarını Mentor Panelinizden takip edebilirsiniz.\n\nHAUS Centrifuge Technologies`,
+      ).catch((err) =>
+        console.error("Mentor atama maili hatası (arka plan):", err.message),
+      );
+
+      // Mentöre uygulama içi bildirim
+      await bildirimOlustur(
+        MentorKullaniciID,
+        `${StajyerAdi} adlı stajyer size mentör olarak atandı.`,
+      );
+    }
+
     res.status(200).json({ message: "Mentor ataması yapıldı." });
   } catch (err) {
     console.error("Mentor atama hatası:", err);
