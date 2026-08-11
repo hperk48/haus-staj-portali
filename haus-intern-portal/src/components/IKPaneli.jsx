@@ -656,6 +656,15 @@ function IKPaneli() {
               Mesajlar
             </button>
             <button
+              onClick={() => navigate("/topluluk")}
+              className="text-sm font-semibold text-[#5f5e5e] hover:text-[#b1002c] transition-colors flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                groups
+              </span>
+              Topluluk
+            </button>
+            <button
               onClick={() => navigate("/hesap-ayarlari")}
               className="text-sm font-semibold text-[#5f5e5e] hover:text-[#b1002c] hover:underline"
             >
