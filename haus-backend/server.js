@@ -971,8 +971,7 @@ function stajDefteriPdfOlustur(stajyer, raporlar) {
 
 async function ozelTasarimPdfOlustur(tasarimHtmlHam, stajyer, raporlar) {
   // TinyMCE'nin Türkçe karakterleri HTML koduna çevirmesini (Ü → &Uuml; gibi) düzeltiyoruz
-  const tasarimHtml = htmlKodlariniCoz(tasarimHtmlHam);
-
+  let tasarimHtml = htmlKodlariniCoz(tasarimHtmlHam);
   const donguEslesme = tasarimHtml.match(
     /\[GÜN_BAŞLA\]([\s\S]*?)\[GÜN_BİTİR\]/,
   );
