@@ -3672,13 +3672,27 @@ app.get("/api/stajyer/profil", verifyToken, async (req, res) => {
 
     let kalanGun = null;
     if (stajyer.BaslangicTarihi && stajyer.StajGunSayisi) {
-      const baslangic = new Date(stajyer.BaslangicTarihi);
-      const bitis = new Date(baslangic);
-      bitis.setDate(bitis.getDate() + stajyer.StajGunSayisi);
+      // Bitiş tarihini bulmak için, başlangıçtan itibaren StajGunSayisi kadar
+      // İŞ GÜNÜ ilerleyerek gerçek bitiş tarihini hesaplıyoruz (hafta sonları atlanır)
+      const bitis = new Date(stajyer.BaslangicTarihi);
+      bitis.setHours(0, 0, 0, 0);
+      let eklenenIsGunu = 0;
+      while (eklenenIsGunu < stajyer.StajGunSayisi) {
+        bitis.setDate(bitis.getDate() + 1);
+        const gun = bitis.getDay();
+        if (gun !== 0 && gun !== 6) {
+          eklenenIsGunu++;
+        }
+      }
 
       const bugun = new Date();
-      const farkMs = bitis.setHours(0, 0, 0, 0) - bugun.setHours(0, 0, 0, 0);
-      kalanGun = Math.max(0, Math.ceil(farkMs / (1000 * 60 * 60 * 24)));
+      bugun.setHours(0, 0, 0, 0);
+
+      if (bugun >= bitis) {
+        kalanGun = 0;
+      } else {
+        kalanGun = isGunuSayisiHesapla(bugun, bitis);
+      }
     }
 
     const [sonRaporlar] = await db.execute(
@@ -3935,6 +3949,23 @@ cron.schedule("0 0 * * *", () => {
   console.log("⏰ Günlük staj süresi kontrolü başlatıldı...");
   pasifDurumaCekVeGuncelle();
 });
+
+function isGunuSayisiHesapla(baslangicTarihi, bitisTarihi) {
+  let sayac = 0;
+  const tarih = new Date(baslangicTarihi);
+  tarih.setHours(0, 0, 0, 0);
+  const bitis = new Date(bitisTarihi);
+  bitis.setHours(0, 0, 0, 0);
+
+  while (tarih < bitis) {
+    tarih.setDate(tarih.getDate() + 1);
+    const gun = tarih.getDay();
+    if (gun !== 0 && gun !== 6) {
+      sayac++;
+    }
+  }
+  return sayac;
+}
 
 // ---------- Global Hata Yakalama (Güvenlik Ağı) ----------
 // Herhangi bir route'ta unutulmuş/yakalanmamış bir hata olursa buraya düşer
