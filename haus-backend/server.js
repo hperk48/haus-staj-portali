@@ -1675,11 +1675,41 @@ app.post("/api/gunluk-rapor", async (req, res) => {
         </div>
       `;
 
+      // Onaylanmış raporların güncel defterini PDF olarak hazırlayıp mentöre eklentide gönderelim
+      let defterEkleri = [];
+      try {
+        const [onayliRaporlar] = await db.execute(
+          `SELECT Tarih, DunNeYapildi, BugunNeYapiyor
+           FROM HAUS_DailyRaporlar
+           WHERE StajyerID = ? AND OnayDurumu = 'Onaylandı'
+           ORDER BY Tarih ASC`,
+          [stajyerId],
+        );
+
+        if (onayliRaporlar.length > 0) {
+          const pdfBuffer = await stajDefteriPdfOlustur(
+            { AdSoyad: StajyerAdi },
+            onayliRaporlar,
+          );
+          defterEkleri = [
+            {
+              filename: `${StajyerAdi.replace(/\s+/g, "_")}_Staj_Defteri.pdf`,
+              content: pdfBuffer,
+            },
+          ];
+        }
+      } catch (pdfHatasi) {
+        console.error(
+          "Rapor maili için defter PDF'i oluşturma hatası:",
+          pdfHatasi.message,
+        );
+      }
+
       mailSonucu = await mailGonder(
         MentorEmail,
         mailKonu,
         mailIcerik,
-        [],
+        defterEkleri,
         mailHtml,
       );
 
