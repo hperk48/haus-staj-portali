@@ -49,7 +49,7 @@ function MentorPaneli() {
     }
     profilGetir();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mentorId, navigate, token]);
+  }, [mentorId, navigate]);
 
   const raporlariGetir = async (id) => {
     setYukleniyor(true);
