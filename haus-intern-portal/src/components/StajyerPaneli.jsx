@@ -690,6 +690,7 @@ function StajyerPaneli() {
                         <tr className="text-xs text-[#5f5e5e] border-b border-[#e6e2e1]">
                           <th className="py-2.5 px-5 font-semibold">Tarih</th>
                           <th className="py-2.5 px-5 font-semibold">Durum</th>
+                          <th className="py-2.5 px-5 font-semibold"></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -711,6 +712,18 @@ function StajyerPaneli() {
                               >
                                 {r.OnayDurumu}
                               </span>
+                            </td>
+                            <td className="py-2.5 px-5 text-right">
+                              {r.OnayDurumu === "Revizyon İstendi" && (
+                                <button
+                                  onClick={() =>
+                                    navigate(`/rapor-duzenle/${r.RaporID}`)
+                                  }
+                                  className="text-xs font-semibold text-[#b26a00] hover:underline"
+                                >
+                                  Düzenle ve Gönder
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -806,6 +819,7 @@ function StajyerPaneli() {
                       <tr className="text-xs text-[#5f5e5e] border-b border-[#e6e2e1]">
                         <th className="py-2.5 px-5 font-semibold">Tarih</th>
                         <th className="py-2.5 px-5 font-semibold">Durum</th>
+                        <th className="py-2.5 px-5 font-semibold"></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -827,6 +841,18 @@ function StajyerPaneli() {
                             >
                               {r.OnayDurumu}
                             </span>
+                          </td>
+                          <td className="py-2.5 px-5 text-right">
+                            {r.OnayDurumu === "Revizyon İstendi" && (
+                              <button
+                                onClick={() =>
+                                  navigate(`/rapor-duzenle/${r.RaporID}`)
+                                }
+                                className="text-xs font-semibold text-[#b26a00] hover:underline"
+                              >
+                                Düzenle ve Gönder
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))}
