@@ -2313,11 +2313,6 @@ app.post("/api/rapor-revize-iste", verifyToken, async (req, res) => {
       reason: "Stajyer bulunamadı",
     };
 
-    await bildirimOlustur(
-      StajyerKullaniciID,
-      `${raporTarihi} tarihli raporunuz için mentörünüz revizyon talep etti.`,
-    );
-
     if (raporRows.length > 0) {
       const { StajyerAdi, StajyerEmail, StajyerKullaniciID, Tarih } =
         raporRows[0];
@@ -2327,6 +2322,11 @@ app.post("/api/rapor-revize-iste", verifyToken, async (req, res) => {
       const mailIcerik = `Merhaba ${StajyerAdi},\n\n${raporTarihi} tarihli günlük raporunuz için mentorunuz revizyon talep etti.\n\nMentor Notu:\n${revizyonNotu}\n\nLütfen raporunuzu güncelleyerek tekrar gönderin.\n\nHAUS Centrifuge Technologies`;
 
       mailSonucu = await mailGonder(StajyerEmail, mailKonu, mailIcerik);
+
+      await bildirimOlustur(
+        StajyerKullaniciID,
+        `${raporTarihi} tarihli raporunuz için mentörünüz revizyon talep etti.`,
+      );
     }
 
     res.status(200).json({
