@@ -1785,6 +1785,117 @@ app.post("/api/gunluk-rapor", async (req, res) => {
   }
 });
 
+// Belirli bir raporun tam içeriğini getir (düzenleme formunu doldurmak için)
+app.get("/api/stajyer/rapor/:raporId", verifyToken, async (req, res) => {
+  if (req.user.rol !== "Stajyer") {
+    return res
+      .status(403)
+      .json({ error: "Bu işlem için Stajyer yetkisi gereklidir." });
+  }
+
+  const { raporId } = req.params;
+
+  try {
+    const [stajyerRows] = await db.execute(
+      "SELECT StajyerID FROM HAUS_Stajyerler WHERE KullaniciID = ?",
+      [req.user.kullaniciId],
+    );
+
+    if (stajyerRows.length === 0) {
+      return res.status(404).json({ error: "Stajyer kaydı bulunamadı." });
+    }
+
+    const [raporRows] = await db.execute(
+      `SELECT RaporID, Tarih, DunNeYapildi, BugunNeYapiyor, EngelVarMi, OnayDurumu, RevizyonNotu
+       FROM HAUS_DailyRaporlar
+       WHERE RaporID = ? AND StajyerID = ?`,
+      [raporId, stajyerRows[0].StajyerID],
+    );
+
+    if (raporRows.length === 0) {
+      return res
+        .status(404)
+        .json({ error: "Rapor bulunamadı veya size ait değil." });
+    }
+
+    res.status(200).json(raporRows[0]);
+  } catch (err) {
+    console.error("Rapor detayı getirme hatası:", err);
+    res.status(500).json({ error: "Rapor getirilirken bir hata oluştu." });
+  }
+});
+
+// Revizyonu istenen belirli bir raporu düzenleyip tekrar gönder
+app.put("/api/stajyer/rapor/:raporId", verifyToken, async (req, res) => {
+  if (req.user.rol !== "Stajyer") {
+    return res
+      .status(403)
+      .json({ error: "Bu işlem için Stajyer yetkisi gereklidir." });
+  }
+
+  const { raporId } = req.params;
+  const { dunNeYapildi, bugunNeYapiyor, engelVarMi } = req.body;
+
+  if (!dunNeYapildi || !bugunNeYapiyor) {
+    return res
+      .status(400)
+      .json({ error: "dunNeYapildi ve bugunNeYapiyor zorunludur." });
+  }
+
+  try {
+    const [stajyerRows] = await db.execute(
+      `SELECT s.StajyerID, s.AdSoyad, m.MentorID, m.AdSoyad AS MentorAdi, m.Email AS MentorEmail, m.KullaniciID AS MentorKullaniciID
+       FROM HAUS_Stajyerler s
+       LEFT JOIN HAUS_Mentorler m ON s.MentorID = m.MentorID
+       WHERE s.KullaniciID = ?`,
+      [req.user.kullaniciId],
+    );
+
+    if (stajyerRows.length === 0) {
+      return res.status(404).json({ error: "Stajyer kaydı bulunamadı." });
+    }
+
+    const { StajyerID, AdSoyad, MentorAdi, MentorEmail, MentorKullaniciID } =
+      stajyerRows[0];
+
+    const [result] = await db.execute(
+      `UPDATE HAUS_DailyRaporlar
+       SET DunNeYapildi = ?, BugunNeYapiyor = ?, EngelVarMi = ?,
+           OnayDurumu = 'Onay Bekliyor', RevizyonNotu = NULL
+       WHERE RaporID = ? AND StajyerID = ? AND OnayDurumu = 'Revizyon İstendi'`,
+      [dunNeYapildi, bugunNeYapiyor, engelVarMi || null, raporId, StajyerID],
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        error:
+          "Rapor bulunamadı, size ait değil ya da zaten yeniden gönderilmiş.",
+      });
+    }
+
+    // Mentöre, güncellenen raporun tekrar gönderildiğini bildir
+    if (MentorEmail) {
+      mailGonder(
+        MentorEmail,
+        `${AdSoyad} - Düzenlenen Rapor Tekrar Gönderildi`,
+        `Merhaba ${MentorAdi},\n\n${AdSoyad} adlı stajyeriniz, revizyon istediğiniz raporunu düzenleyip tekrar gönderdi.\n\nİK Portalı üzerinden inceleyip onaylayabilirsiniz.\n\nHAUS Centrifuge Technologies`,
+      ).catch((err) =>
+        console.error("Revizyon sonrası mail hatası:", err.message),
+      );
+
+      await bildirimOlustur(
+        MentorKullaniciID,
+        `${AdSoyad} adlı stajyeriniz, revizyon istediğiniz raporu düzenleyip tekrar gönderdi.`,
+      );
+    }
+
+    res.status(200).json({ message: "Rapor güncellenip tekrar gönderildi." });
+  } catch (err) {
+    console.error("Rapor güncelleme hatası:", err);
+    res.status(500).json({ error: "Rapor güncellenirken bir hata oluştu." });
+  }
+});
+
 // ---------- Stajyerler Arası Mesajlaşma ----------
 
 app.get("/api/mesaj-kisiler", verifyToken, async (req, res) => {
