@@ -1874,11 +1874,104 @@ app.put("/api/stajyer/rapor/:raporId", verifyToken, async (req, res) => {
     }
 
     // Mentöre, güncellenen raporun tekrar gönderildiğini bildir
+    // Mentöre, güncellenen raporun tekrar gönderildiğini bildir — orijinal rapor mailiyle aynı zenginlikte
     if (MentorEmail) {
+      const bugununTarihi = new Date().toLocaleDateString("tr-TR");
+
+      const onayToken = raporOnayTokenOlustur(raporId, MentorID);
+      const onayLinki = `https://haus-staj-portali-production.up.railway.app/api/rapor-onayla-link/${onayToken}`;
+      const revizeLinki = `https://prolific-blessing-production-29ff.up.railway.app/`;
+
+      const onizlemeKisalt = (metin, uzunluk = 220) => {
+        const duz = htmlKodlariniCoz((metin || "").replace(/<[^>]*>?/gm, " "))
+          .replace(/\s+/g, " ")
+          .trim();
+        return duz.length > uzunluk ? duz.slice(0, uzunluk) + "…" : duz;
+      };
+      const dunOnizleme = onizlemeKisalt(dunNeYapildi);
+      const bugunOnizleme = onizlemeKisalt(bugunNeYapiyor);
+
+      // Onaylanmış raporların güncel defterini PDF olarak hazırla
+      let defterEkleri = [];
+      try {
+        const [onayliRaporlar] = await db.execute(
+          `SELECT Tarih, DunNeYapildi, BugunNeYapiyor
+           FROM HAUS_DailyRaporlar
+           WHERE StajyerID = ? AND OnayDurumu = 'Onaylandı'
+           ORDER BY Tarih ASC`,
+          [StajyerID],
+        );
+
+        if (onayliRaporlar.length > 0) {
+          const [ozelTasarimRows] = await db.execute(
+            "SELECT TasarimHtml FROM HAUS_SablonTasarimlari WHERE StajyerID = ?",
+            [StajyerID],
+          );
+
+          const ozelTasarimGecerli =
+            ozelTasarimRows.length > 0 &&
+            ozelTasarimRows[0].TasarimHtml &&
+            ozelTasarimRows[0].TasarimHtml.includes("[GÜN_BAŞLA]") &&
+            ozelTasarimRows[0].TasarimHtml.includes("[GÜN_BİTİR]");
+
+          let pdfBuffer;
+          if (ozelTasarimGecerli) {
+            const [stajyerDetayRows] = await db.execute(
+              "SELECT Universite, Bolum, Departman FROM HAUS_Stajyerler WHERE StajyerID = ?",
+              [StajyerID],
+            );
+            pdfBuffer = await ozelTasarimPdfOlustur(
+              ozelTasarimRows[0].TasarimHtml,
+              { AdSoyad, ...stajyerDetayRows[0] },
+              onayliRaporlar,
+            );
+          } else {
+            pdfBuffer = await stajDefteriPdfOlustur(
+              { AdSoyad },
+              onayliRaporlar,
+            );
+          }
+
+          defterEkleri = [
+            {
+              filename: `${AdSoyad.replace(/\s+/g, "_")}_Staj_Defteri.pdf`,
+              content: pdfBuffer,
+            },
+          ];
+        }
+      } catch (pdfHatasi) {
+        console.error(
+          "Revizyon maili için defter PDF'i oluşturma hatası:",
+          pdfHatasi.message,
+        );
+      }
+
+      const mailKonu = `${AdSoyad} - Düzenlenen Rapor Tekrar Gönderildi (${bugununTarihi})`;
+      const mailIcerik = `Merhaba ${MentorAdi},\n\n${AdSoyad} adlı stajyeriniz, revizyon istediğiniz raporunu düzenleyip tekrar gönderdi.\n\nDün Ne Yaptı: ${dunOnizleme}\nBugün Ne Yapacak: ${bugunOnizleme}\n\nOnaylamak için: ${onayLinki}\nTekrar revizyon istemek için: ${revizeLinki}\n\nHAUS Centrifuge Technologies`;
+
+      const mailHtml = `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto;">
+          <h2 style="color: #281717;">Düzenlenen Rapor Tekrar Gönderildi</h2>
+          <p><b>${AdSoyad}</b> adlı stajyeriniz, revizyon istediğiniz raporunu düzenleyip tekrar gönderdi.</p>
+          <div style="background:#f7f5f4; border-radius:8px; padding:14px; margin:16px 0;">
+            <p style="margin:0 0 8px 0; font-size:13px;"><b>Dün Ne Yaptı:</b><br/>${dunOnizleme}</p>
+            <p style="margin:0; font-size:13px;"><b>Bugün Ne Yapacak:</b><br/>${bugunOnizleme}</p>
+          </div>
+          <div style="margin: 24px 0; text-align: center;">
+            <a href="${onayLinki}" style="background:#1e7e42; color:#fff; padding:12px 24px; border-radius:6px; text-decoration:none; font-weight:bold; margin-right:10px;">Onayla</a>
+            <a href="${revizeLinki}" style="background:#b1002c; color:#fff; padding:12px 24px; border-radius:6px; text-decoration:none; font-weight:bold;">Revize Et</a>
+          </div>
+          <p style="color:#5f5e5e; font-size:12px;">"Revize Et" butonu sizi sisteme yönlendirir; revizyon notu girmek için giriş yapmanız gerekir.</p>
+          <p style="color:#5f5e5e; font-size:12px;">HAUS Centrifuge Technologies</p>
+        </div>
+      `;
+
       mailGonder(
         MentorEmail,
-        `${AdSoyad} - Düzenlenen Rapor Tekrar Gönderildi`,
-        `Merhaba ${MentorAdi},\n\n${AdSoyad} adlı stajyeriniz, revizyon istediğiniz raporunu düzenleyip tekrar gönderdi.\n\nİK Portalı üzerinden inceleyip onaylayabilirsiniz.\n\nHAUS Centrifuge Technologies`,
+        mailKonu,
+        mailIcerik,
+        defterEkleri,
+        mailHtml,
       ).catch((err) =>
         console.error("Revizyon sonrası mail hatası:", err.message),
       );
